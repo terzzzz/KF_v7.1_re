@@ -120,6 +120,10 @@
     return C.decisionLimitMs();
   }
 
+  function passiveChi() {
+    return number(g.COMBAT_RULES?.PASSIVE_CHI, 1);
+  }
+
   function setExecutionMode(mode = "game") {
     if (mode === "train" || mode === "eval" || mode === "game") {
       foresightConfig.mode = mode;
@@ -540,7 +544,7 @@
     // Penalize dropping self into < 5 Low CHI penalty zone unless lethal or buffing
     const refundedChi = number(move.chiRefundOnHit, 0) + drainedChi;
     const nextChi = K.clamp(
-      simSelf.chi - cost + number(move.chiGain ?? (cost === 0 ? 2 : 0), 0) + refundedChi,
+      simSelf.chi - cost + number(move.chiGain, 0) + refundedChi + passiveChi(),
       0,
       CHI_MAX_ORTHOGONAL
     );
@@ -562,9 +566,11 @@
       Math.max(0, number(move?.chiDrainOnHit, 0))
     );
     const refundedChi = number(move?.chiRefundOnHit, 0) + drainedChi;
+    // Matches CombatCore: every non-fainted fighter gets PASSIVE_CHI (+1) at
+    // the start of the next round; there is no extra +2 for idle / 0-cost moves.
     const chiGain = key === "DO_NOTHING"
-      ? 2
-      : number(move?.chiGain, cost === 0 ? 2 : 0) + refundedChi;
+      ? passiveChi()
+      : number(move?.chiGain, 0) + refundedChi + passiveChi();
 
     const nextSelfChi = K.clamp(
       simSelf.chi - cost + chiGain,
