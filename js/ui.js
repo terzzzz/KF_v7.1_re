@@ -1197,7 +1197,7 @@
     });
 
     const activeCore = getActiveCoreState();
-    if (activeCore?.winner) {
+    if (activeCore?.winner && g.gameState?.matchConfig?.mode !== "survivor") {
       renderBattleScoreboard(activeCore);
     }
   }

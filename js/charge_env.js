@@ -51,7 +51,8 @@
     "DO_NOTHING"
   ]);
 
-  const STATUS_IDS = Object.freeze([
+  // Legacy 20-entry status ID list preserved for backward-compatible checkpoint validation.
+  const LEGACY_STATUS_IDS = Object.freeze([
     "typhoon_speed",
     "charge_speed",
     "focus",
@@ -70,6 +71,59 @@
     "gigi_focus",
     "bleeding",
     "lprecover",
+    "lpRecovery",
+    "airborne_boost"
+  ]);
+
+  // Packed 20-slot layout (40 floats = 2 floats per slot) keeping all 15 live
+  // Ichigo-Amazon statuses at their exact original vector indices while repurposing
+  // the 4 unused legacy slots to encode durations for the 8 Stronger/Skyrider/Super-1 statuses.
+  const STATUS_SLOTS = Object.freeze([
+    { type: "legacy", id: "typhoon_speed" },
+    { type: "pair", a: "electro_coat", aScale: 10, b: "electro_dynamo", bScale: 15 },
+    { type: "legacy", id: "focus" },
+    { type: "pair", a: "paralyze_shock", aScale: 10, b: "gravity_reduction", bScale: 10 },
+    { type: "legacy", id: "red_shutter" },
+    { type: "legacy", id: "power_focus" },
+    { type: "legacy", id: "double_typhoon_speed" },
+    { type: "legacy", id: "red_lamp_boost" },
+    { type: "legacy", id: "accuracy_focus" },
+    { type: "pair", a: "tornado_focus", aScale: 10, b: "true_sight", bScale: 10 },
+    { type: "legacy", id: "rope_bind" },
+    { type: "legacy", id: "mercury_atk" },
+    { type: "legacy", id: "mercury_def" },
+    { type: "legacy", id: "airborne_evasion" },
+    { type: "legacy", id: "inca_blessing" },
+    { type: "legacy", id: "gigi_focus" },
+    { type: "legacy", id: "bleeding" },
+    { type: "pair", a: "cold_slow", aScale: 10, b: "armor_break", bScale: 10 },
+    { type: "legacy", id: "lpRecovery" },
+    { type: "legacy", id: "airborne_boost" }
+  ]);
+
+  const STATUS_IDS = Object.freeze([
+    "typhoon_speed",
+    "electro_coat",
+    "electro_dynamo",
+    "focus",
+    "paralyze_shock",
+    "gravity_reduction",
+    "red_shutter",
+    "power_focus",
+    "double_typhoon_speed",
+    "red_lamp_boost",
+    "accuracy_focus",
+    "tornado_focus",
+    "true_sight",
+    "rope_bind",
+    "mercury_atk",
+    "mercury_def",
+    "airborne_evasion",
+    "inca_blessing",
+    "gigi_focus",
+    "bleeding",
+    "cold_slow",
+    "armor_break",
     "lpRecovery",
     "airborne_boost"
   ]);
@@ -217,12 +271,17 @@
   }
 
   function assertSpec(spec) {
+    const specStatusJson = JSON.stringify(spec?.statusIds);
+    const statusMatch =
+      specStatusJson === JSON.stringify(STATUS_IDS) ||
+      specStatusJson === JSON.stringify(LEGACY_STATUS_IDS);
+
     if (
       spec?.schema !== SCHEMA ||
       spec.input !== 256 ||
       spec.output !== ACTION_MAP.length ||
       JSON.stringify(spec.actions) !== JSON.stringify(ACTION_MAP) ||
-      JSON.stringify(spec.statusIds) !== JSON.stringify(STATUS_IDS)
+      !statusMatch
     ) {
       throw new Error(
         "Incompatible observation/action/rules schema. " +
@@ -303,7 +362,7 @@
       number(effects.damageTakenMult, 1) > 1 ||
       (target === "enemy" && (
         number(effects.attack, 1) < 1 ||
-        number(effects.armor, 1) < 1 ||
+        number(effects.armor, 1) > 1 ||
         number(effects.speed, 1) < 1 ||
         number(effects.evasion, 0) < 0 ||
         number(effects.damageTakenMult, 1) > 1
@@ -329,7 +388,7 @@
         number(effects.attack, 1) > 1 ||
         number(effects.dAttack, 1) > 1 ||
         number(effects.sAttack, 1) > 1 ||
-        number(effects.armor, 1) > 1 ||
+        number(effects.armor, 1) < 1 ||
         number(effects.speed, 1) > 1 ||
         number(effects.accuracy, 0) > 0 ||
         number(effects.evasion, 0) > 0
@@ -484,10 +543,10 @@
         ? selfMods.dAttack
         : 1;
 
+    const enemyArmor = Math.max(0.35, number(enemyMods.armor, 1));
     const enemyDmgTakenMult = Math.max(0.5, number(enemyMods.damageTakenMult, 1));
     const effectiveDmg =
-      (baseDmg * selfMods.attack * dirMult * enemyDmgTakenMult) /
-      Math.max(0.35, enemyMods.armor);
+      baseDmg * selfMods.attack * dirMult * enemyArmor * enemyDmgTakenMult;
 
     const hitProb = K.clamp(
       0.82 + (selfMods.accuracy / 100) - enemyMods.evasion * 0.5,
@@ -622,7 +681,7 @@
       nextEnemyBuffs.push({
         id: role.statusId || "bleeding",
         roundsLeft: number(move?.duration ?? move?.rounds, 3),
-        effects: move?.effects || move?.debuff?.effects || move?.targetDebuff?.effects || { armor: 0.80, lpBleed: 80 }
+        effects: move?.effects || move?.debuff?.effects || move?.targetDebuff?.effects || { damageTakenMult: 1.20, lpBleed: 80 }
       });
     }
 
@@ -1281,8 +1340,18 @@
       fragile / 10
     ];
 
-    for (const id of STATUS_IDS) {
-      const buff = buffs.find(item => item.id === id);
+    for (const slotDef of STATUS_SLOTS) {
+      if (slotDef.type === "pair") {
+        const buffA = buffs.find(item => item.id === slotDef.a);
+        const buffB = buffs.find(item => item.id === slotDef.b);
+        values.push(
+          buffA ? number(buffA.roundsLeft) / slotDef.aScale : 0,
+          buffB ? number(buffB.roundsLeft) / slotDef.bScale : 0
+        );
+        continue;
+      }
+
+      const buff = buffs.find(item => item.id === slotDef.id);
 
       if (!buff) {
         values.push(0, 0);

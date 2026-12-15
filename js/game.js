@@ -83,14 +83,28 @@
       ? "DRAW MATCH"
       : `${winner.toUpperCase()} ${gs[winner].name.toUpperCase()} WINS`;
 
-    g.UI.showBattleBanner(`${message}\nTap or press a key to return.`);
-
     for (const slot of ["p1", "p2"]) {
       g.updateCharacterMedia(
         slot,
         winner === "draw" || winner === slot ? "VICTORY" : "KO"
       );
     }
+
+    if (
+      gs.matchConfig?.mode === "survivor" &&
+      g.SurvivorMode &&
+      typeof g.SurvivorMode.handleMatchFinished === "function"
+    ) {
+      g.UI.showBattleBanner(message);
+      setTimeout(() => {
+        if (g.gameState === gs && gs.roundPhase === "GAME_OVER") {
+          g.SurvivorMode.handleMatchFinished(gs, winner);
+        }
+      }, 850);
+      return;
+    }
+
+    g.UI.showBattleBanner(`${message}\nTap or press a key to return.`);
 
     // Brief delay buffer before allowing user to tap back to selection screen
     setTimeout(() => {
@@ -124,7 +138,8 @@
     if (
       !gs ||
       gs.roundPhase !== "GAME_OVER" ||
-      !gs.canContinueFromGameOver
+      !gs.canContinueFromGameOver ||
+      gs.matchConfig?.mode === "survivor"
     ) {
       return;
     }
@@ -198,6 +213,14 @@
       const seed = Number(config.seed ?? Date.now()) >>> 0;
       const core = C.createMatch(rider1, rider2, data.moves);
 
+      // Carry over P1 LP across Survivor Mode matches (after 70% lost-LP recovery)
+      if (Number.isFinite(Number(config.p1StartLp)) && Number(config.p1StartLp) > 0) {
+        core.p1.lp = Math.min(
+          core.p1.maxLp,
+          Math.max(1, Math.round(Number(config.p1StartLp)))
+        );
+      }
+
       const gs = g.gameState = {
         session,
         seed,
@@ -222,9 +245,24 @@
       document.querySelectorAll(".damage-popup").forEach(element => element.remove());
       document.querySelectorAll(".player-box").forEach(element => element.classList.remove("blanked"));
 
+      show("mode-menu-screen", false);
+      show("survivor-screen", false);
       show("vs-select-screen", false);
       show("battle-screen", false);
       show("match-transition-screen", true);
+
+      const roundSplash = document.getElementById("splash-round-text");
+      if (roundSplash) {
+        if (config.mode === "survivor") {
+          const cur = Number(config.survivorMatchIndex || 0) + 1;
+          const tot = Number(config.survivorTotalMatches || 1);
+          roundSplash.textContent = cur >= tot
+            ? `FINAL MATCH (${cur} / ${tot})`
+            : `SURVIVOR MATCH ${cur} / ${tot}`;
+        } else {
+          roundSplash.textContent = "GET READY!";
+        }
+      }
 
       const names = document.getElementById("splash-names-text");
       if (names) names.textContent = `${rider1.name} VS ${rider2.name}`;
@@ -251,6 +289,8 @@
   /** Application bootstrapper. Preloads data and waits for user tap to open character select. */
   async function boot() {
     show("loading-screen", true);
+    show("mode-menu-screen", false);
+    show("survivor-screen", false);
     show("vs-select-screen", false);
     show("battle-screen", false);
 
@@ -283,7 +323,11 @@
         if (event) event.preventDefault();
 
         show("loading-screen", false);
-        show("vs-select-screen", true);
+        if (g.SurvivorMode && typeof g.SurvivorMode.showModeMenu === "function") {
+          g.SurvivorMode.showModeMenu();
+        } else {
+          show("vs-select-screen", true);
+        }
 
         if (g.playSelectionBGM) g.playSelectionBGM();
 

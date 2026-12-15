@@ -606,17 +606,27 @@ window.setGameLanguage = function (lang) {
       window.updateSelectionUI();
     }
 
-    // Ensure transition from loading screen to vs-select-screen happens smoothly
+    if (window.SurvivorMode && typeof window.SurvivorMode.refreshUI === 'function') {
+      window.SurvivorMode.refreshUI();
+    }
+
+    // Ensure transition from loading screen to mode menu (or vs-select-screen) happens smoothly
     const loadingScreen = document.getElementById('loading-screen');
-    const selectScreen = document.getElementById('vs-select-screen');
     const loadingVisible = loadingScreen && (!loadingScreen.hidden && loadingScreen.style.display !== 'none');
-    if (loadingVisible && selectScreen) {
+    if (loadingVisible) {
       setTimeout(() => {
         if (!loadingScreen.hidden && loadingScreen.style.display !== 'none') {
           loadingScreen.hidden = true;
           loadingScreen.style.display = 'none';
-          selectScreen.hidden = false;
-          selectScreen.style.display = '';
+          if (window.SurvivorMode && typeof window.SurvivorMode.showModeMenu === 'function') {
+            window.SurvivorMode.showModeMenu();
+          } else {
+            const selectScreen = document.getElementById('vs-select-screen');
+            if (selectScreen) {
+              selectScreen.hidden = false;
+              selectScreen.style.display = '';
+            }
+          }
           window.playSelectionBGM();
           window.updateSelectionUI();
         }
@@ -2142,7 +2152,7 @@ window.setGameLanguage = function (lang) {
         }
       });
 
-      selectScreen.appendChild(modal);
+      document.body.appendChild(modal);
     } else {
       const closeBtn = document.getElementById('kf-movelist-close-btn');
       if (closeBtn) closeBtn.textContent = dict.movelistCloseBtn;
@@ -2362,7 +2372,7 @@ window.setGameLanguage = function (lang) {
         if (event.target === modal) window.closeCreditsModal(event);
       });
 
-      selectScreen.appendChild(modal);
+      document.body.appendChild(modal);
     }
   }
 
@@ -2420,7 +2430,7 @@ window.setGameLanguage = function (lang) {
         if (event.target === modal) window.closeHowToPlayModal(event);
       });
 
-      selectScreen.appendChild(modal);
+      document.body.appendChild(modal);
     }
   }
 
@@ -2717,6 +2727,9 @@ window.setGameLanguage = function (lang) {
       state.step = 1;
     } else if (currentStep === 3) {
       state.step = 2;
+    } else if (currentStep === 1 && window.SurvivorMode && typeof window.SurvivorMode.showModeMenu === 'function') {
+      window.SurvivorMode.showModeMenu();
+      return;
     }
     window.updateSelectionUI();
   };
@@ -3034,7 +3047,14 @@ window.updateSelectionUI = function() {
         startBtn.hidden = true;
         startBtn.style.display = 'none';
       }
-      if (backBtn) backBtn.disabled = true;
+      if (backBtn) {
+        const canReturnMenu = Boolean(window.SurvivorMode && typeof window.SurvivorMode.showModeMenu === 'function');
+        backBtn.disabled = !canReturnMenu;
+        if (canReturnMenu) {
+          const lang = normalizeLang(window.gameLang);
+          backBtn.textContent = lang === 'ja' ? 'メニュー' : lang === 'zh' ? '主選單' : 'MENU';
+        }
+      }
 
     } else if (currentStep === 2) {
       if (headerText) headerText.textContent = dict.step2Header;
