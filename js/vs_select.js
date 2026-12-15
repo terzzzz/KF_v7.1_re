@@ -3240,8 +3240,9 @@ window.updateSelectionUI = function() {
       const res = await fetch('data/riders.json');
       if (res.ok) {
         const allRiders = await res.json();
+        const DISABLED_LIVE_RIDERS = new Set(['skyrider', 'super_1']);
         const activeRiders = Array.isArray(allRiders)
-          ? allRiders.filter(r => r.active === true)
+          ? allRiders.filter(r => r.active === true && !DISABLED_LIVE_RIDERS.has(r.id))
           : [];
         if (activeRiders.length > 0) {
           window.AVAILABLE_RIDERS = activeRiders;

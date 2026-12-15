@@ -16,6 +16,12 @@
     "stronger"
   ]);
 
+  // Temporarily disabled in live game while videos are still in progress.
+  const DISABLED_LIVE_RIDER_IDS = new Set([
+    "skyrider",
+    "super_1"
+  ]);
+
   const DIFF_OPTIONS = ["easy", "balanced", "defensive", "master", "rider"];
 
   const DIFF_MULTIPLIERS = Object.freeze({
@@ -364,7 +370,7 @@
 
   function getRiders() {
     return Array.isArray(g.AVAILABLE_RIDERS) && g.AVAILABLE_RIDERS.length > 0
-      ? g.AVAILABLE_RIDERS
+      ? g.AVAILABLE_RIDERS.filter(r => r && !DISABLED_LIVE_RIDER_IDS.has(r.id))
       : [];
   }
 

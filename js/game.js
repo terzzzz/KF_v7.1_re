@@ -306,7 +306,10 @@
     try {
       const data = await K.loadData();
 
-      g.AVAILABLE_RIDERS = data.riders;
+      const DISABLED_LIVE_RIDERS = new Set(["skyrider", "super_1"]);
+      g.AVAILABLE_RIDERS = data.riders.filter(
+        r => r && !DISABLED_LIVE_RIDERS.has(r.id)
+      );
 
       if (g.updateSelectionUI) g.updateSelectionUI();
 
