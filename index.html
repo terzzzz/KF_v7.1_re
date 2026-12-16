@@ -41,13 +41,153 @@
       transition: width 0.2s;
     }
 
+    /* === Enhanced Loading Interface === */
+    #loading-screen .loading-content {
+      width: min(92vw, 560px);
+      padding: 28px 26px 24px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(0, 240, 255, 0.42);
+      background: linear-gradient(165deg, rgba(12, 20, 36, 0.90) 0%, rgba(6, 10, 20, 0.94) 100%);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.78),
+        0 0 28px rgba(0, 240, 255, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-sizing: border-box;
+    }
+
+    .loading-eyebrow {
+      font-family: 'Orbitron', 'Chakra Petch', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      color: #ffd166;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      opacity: 0.92;
+    }
+
+    .loading-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      margin-bottom: 8px;
+      font-family: 'Orbitron', 'Chakra Petch', 'Noto Sans JP', 'Noto Sans TC', sans-serif;
+    }
+
+    #loading-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: clamp(0.74rem, 1.5vw, 0.88rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .loading-pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #00f0ff;
+      box-shadow: 0 0 10px #00f0ff;
+      animation: kfLoadPulse 1.1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .loading-pulse-dot.is-ready {
+      background: #00e676;
+      box-shadow: 0 0 10px #00e676;
+      animation: none;
+    }
+
+    #loading-percent {
+      font-size: clamp(0.8rem, 1.6vw, 0.95rem);
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: #7df9ff;
+      min-width: 48px;
+      text-align: right;
+    }
+
+    #loading-bar-wrapper {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(5, 9, 18, 0.95);
+      border: 1.5px solid rgba(0, 240, 255, 0.55);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.2);
+      overflow: hidden;
+      position: relative;
+      padding: 2px;
+      box-sizing: border-box;
+    }
+
+    #loading-bar-fill {
+      width: 6%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00c8ff 0%, #7df9ff 50%, #ffd166 100%);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.75);
+      transition: width 0.24s ease-out;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #loading-bar-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.45) 45%,
+        transparent 80%
+      );
+      transform: translateX(-100%);
+      animation: kfLoadShimmer 1.4s linear infinite;
+    }
+
+    #loading-bar-fill.is-ready::after {
+      animation: none;
+      opacity: 0;
+    }
+
+    .loading-tip {
+      margin-top: 10px;
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    @keyframes kfLoadPulse {
+      0%, 100% { transform: scale(0.85); opacity: 0.55; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+
+    @keyframes kfLoadShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(160%); }
+    }
+
     #start-prompt {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 12px;
-      margin-top: 16px;
+      margin-top: 18px;
       background: transparent !important;
       border: none !important;
       box-shadow: none !important;
@@ -140,14 +280,23 @@
 
   <main id="loading-screen" class="screen-container">
     <div class="loading-content">
+      <div class="loading-eyebrow">SHOWA RIDER BATTLE ARENA</div>
       <h1 class="game-launch-title">KAMEN FIGHT</h1>
 
-      <div id="loading-status" class="loading-status">
-        LOADING…
+      <div class="loading-meta-row">
+        <div id="loading-status" class="loading-status">
+          <span id="loading-pulse-dot" class="loading-pulse-dot"></span>
+          <span id="loading-status-text">INITIALIZING SYSTEM…</span>
+        </div>
+        <div id="loading-percent">6%</div>
       </div>
 
       <div id="loading-bar-wrapper" class="loading-bar-wrapper">
         <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+
+      <div id="loading-tip" class="loading-tip">
+        Preparing battle arena &amp; rider data…
       </div>
 
       <div id="start-prompt"
@@ -253,6 +402,74 @@
   </section>
 
   <noscript>This game requires JavaScript.</noscript>
+
+  <!-- Lightweight Boot Progress Controller (Player-Facing Stages Only) -->
+  <script>
+    (function (g) {
+      "use strict";
+
+      const TOTAL_BOOT_STEPS = 7;
+      const MAX_BOOT_PCT = 88;
+      let completedSteps = 0;
+      let ready = false;
+
+      const fillEl = document.getElementById("loading-bar-fill");
+      const pctEl = document.getElementById("loading-percent");
+      const textEl = document.getElementById("loading-status-text");
+      const dotEl = document.getElementById("loading-pulse-dot");
+      const tipEl = document.getElementById("loading-tip");
+      const promptEl = document.getElementById("start-prompt");
+
+      function setVisual(pct, label, tip) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        if (fillEl) fillEl.style.width = clamped + "%";
+        if (pctEl) pctEl.textContent = clamped + "%";
+        if (label && textEl) textEl.textContent = label;
+        if (tip && tipEl) tipEl.textContent = tip;
+      }
+
+      function tick(label, tip) {
+        if (ready) return;
+        completedSteps = Math.min(TOTAL_BOOT_STEPS, completedSteps + 1);
+        const pct = Math.round(6 + (completedSteps / TOTAL_BOOT_STEPS) * (MAX_BOOT_PCT - 6));
+        setVisual(pct, label, tip);
+      }
+
+      function markReady() {
+        if (ready) return;
+        ready = true;
+        setVisual(100, "READY", "Select your language to enter the arena.");
+        if (dotEl) dotEl.classList.add("is-ready");
+        if (fillEl) fillEl.classList.add("is-ready");
+      }
+
+      // Sync automatically when game.js finishes preloading and reveals #start-prompt
+      if (promptEl && typeof MutationObserver !== "undefined") {
+        const observer = new MutationObserver(() => {
+          if (!promptEl.hidden) {
+            markReady();
+            observer.disconnect();
+          }
+        });
+        observer.observe(promptEl, { attributes: true, attributeFilter: ["hidden", "style"] });
+      }
+
+      // Sync percentage display if game.js updates #loading-bar-fill directly
+      if (fillEl && typeof MutationObserver !== "undefined") {
+        const barObs = new MutationObserver(() => {
+          const m = String(fillEl.style.width || "").match(/([\d.]+)%/);
+          if (m && pctEl) {
+            const val = Math.max(0, Math.min(100, Math.round(Number(m[1]))));
+            pctEl.textContent = val + "%";
+            if (val >= 100) markReady();
+          }
+        });
+        barObs.observe(fillEl, { attributes: true, attributeFilter: ["style"] });
+      }
+
+      g.KFBoot = { tick, setVisual, markReady };
+    })(window);
+  </script>
 
   <script>
     (function () {
@@ -712,11 +929,13 @@
 
   <!-- Shared rules and search -->
   <script src="js/common.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/combat_core.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/combat_core.js?v=v5-state256-action17-charge1-reset1"
+          onload="KFBoot.tick('LOADING BATTLE ENGINE…', 'Setting up combat rules and core mechanics…')"></script>
   <script src="js/rider_brains.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/foresee_engine.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/foresee_engine.js?v=v5-state256-action17-charge1-reset1"
+          onload="KFBoot.tick('LOADING RIDER ROSTER…', 'Preparing Showa Rider profiles and move lists…')"></script>
 
-  <!-- Charging and neural pipeline -->
+  <!-- Charging and neural pipeline (silent boot — never shown in UI) -->
   <script src="js/charge_env.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/neural_core.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/soul_sim.js?v=v5-state256-action17-charge1-reset1"></script>
@@ -741,21 +960,27 @@
 
   <!-- Dispatcher and live CPU service -->
   <script src="js/ai.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/cpu_controller.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/cpu_controller.js?v=v5-state256-action17-charge1-reset1"
+          onload="KFBoot.tick('CALIBRATING OPPONENTS…', 'Configuring CPU difficulty tiers…')"></script>
 
   <!-- Presentation -->
   <script src="js/audio.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/media.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/media.js?v=v5-state256-action17-charge1-reset1"
+          onload="KFBoot.tick('LOADING AUDIO & MEDIA…', 'Preparing battle clips and sound effects…')"></script>
   <script src="js/ui.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/combat_engine.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/match_manager.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/match_manager.js?v=v5-state256-action17-charge1-reset1"
+          onload="KFBoot.tick('BUILDING BATTLE HUD…', 'Initializing controls and match playback…')"></script>
 
-  <!-- Selection and bootstrap -->
+  <!-- Selection, Scoreboard, and Bootstrap -->
   <script src="js/vs_select.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/survivor_mode.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/game.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/scoreboard.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/survivor_mode.js?v=v5-state256-action17-charge1-reset1"
+          onload="KFBoot.tick('LOADING GAME MODES…', 'Setting up VS Mode, Survivor Gauntlet & Top 100…')"></script>
+  <script src="js/game.js?v=v5-state256-action17-charge1-reset1"
+          onload="KFBoot.tick('FINALIZING ARENA…', 'Almost ready to fight…')"></script>
 
-  <!-- Tests are available but do not run automatically -->
+  <!-- Tests are available but do not run automatically (silent boot) -->
   <script src="js/soul_pipeline_tests.js?v=v5-state256-action17-charge1-reset1"></script>
 </body>
 </html>
