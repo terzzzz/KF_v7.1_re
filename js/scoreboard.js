@@ -9,12 +9,50 @@
     g.KF_SCOREBOARD_URL ||
     "https://script.google.com/macros/s/AKfycbxuPMhPq9cId0f0hMARi4hJCfGtFy0no_bsyDfeggbc4IsS4TRP6eiy2TeZ_OdT1i6PeQ/exec";
 
-  // Match the exact difficulty IDs used in survivor_mode.js
+  // Exact difficulty IDs and labels matching js/survivor_mode.js
   const DIFFICULTIES = [
-    { id: "easy",   en: "EASY",   ja: "初級", zh: "簡單" },
-    { id: "normal", en: "NORMAL", ja: "中級", zh: "普通" },
-    { id: "hard",   en: "HARD",   ja: "上級", zh: "困難" }
+    { id: "easy",      en: "TREE-HOPPER", ja: "ツノゼミ",   zh: "角蟬" },
+    { id: "balanced",  en: "CRICKET",     ja: "コオロギ",   zh: "蟋蟀" },
+    { id: "defensive", en: "BEETLE",      ja: "カブトムシ", zh: "獨角仙" },
+    { id: "master",    en: "BULLET ANT",  ja: "パラポネラ", zh: "子彈蟻" },
+    { id: "rider",     en: "RIDER",       ja: "ライダー",   zh: "騎士" }
   ];
+
+  const RIDER_NAMES = {
+    en: {
+      ichigo: "Ichigo",
+      nigo: "Nigo",
+      v3: "V3",
+      riderman: "Riderman",
+      x: "X",
+      amazon: "Amazon",
+      stronger: "Stronger",
+      skyrider: "Skyrider",
+      super_1: "Super-1"
+    },
+    ja: {
+      ichigo: "1号",
+      nigo: "2号",
+      v3: "V3",
+      riderman: "ライダーマン",
+      x: "X",
+      amazon: "アマゾン",
+      stronger: "ストロンガー",
+      skyrider: "スカイ",
+      super_1: "スーパー1"
+    },
+    zh: {
+      ichigo: "1號",
+      nigo: "2號",
+      v3: "V3",
+      riderman: "騎士人",
+      x: "X",
+      amazon: "亞馬遜",
+      stronger: "強人",
+      skyrider: "天空",
+      super_1: "Super-1"
+    }
+  };
 
   const MAX_NAME_LEN = 8;
   const NAME_REGEX = /^[A-Za-z0-9\-_=+<>!@#$%^&*()]{1,8}$/;
@@ -23,7 +61,8 @@
   const I18N = {
     en: {
       boardTitle: "SURVIVOR TOP 100",
-      signTitle: "VICTORY! SIGN THE SCOREBOARD",
+      signTitleWin: "VICTORY! SIGN THE SCOREBOARD",
+      signTitleRun: "SURVIVOR RECORD — SIGN YOUR NAME",
       namePlaceholder: "NAME (MAX 8)",
       rules: "Max 8 chars: A-Z, a-z, 0-9, -_=+<> !@#$%^&*()",
       submit: "SUBMIT SCORE",
@@ -39,11 +78,13 @@
       colName: "PLAYER",
       colRider: "RIDER",
       colDefeated: "DEFEATED",
-      colScore: "SCORE"
+      colScore: "SCORE",
+      colDiff: "DIFFICULTY"
     },
     ja: {
       boardTitle: "サバイバー TOP 100",
-      signTitle: "優勝！ランキングに名前を刻め",
+      signTitleWin: "全制覇！ランキングに名前を刻め",
+      signTitleRun: "サバイバー記録 — 名前を入力",
       namePlaceholder: "名前 (最大8文字)",
       rules: "最大8文字: 英数字 -_=+<> !@#$%^&*()",
       submit: "記録を送信",
@@ -59,11 +100,13 @@
       colName: "プレイヤー",
       colRider: "ライダー",
       colDefeated: "撃破数",
-      colScore: "スコア"
+      colScore: "スコア",
+      colDiff: "難易度"
     },
     zh: {
       boardTitle: "生存模式 TOP 100",
-      signTitle: "勝利！留下你的大名",
+      signTitleWin: "全制霸！留下你的大名",
+      signTitleRun: "生存戰紀錄 — 簽下你的名字",
       namePlaceholder: "玩家名稱 (最多8字)",
       rules: "最多8字：英數字、-_=+<> 與 !@#$%^&*()",
       submit: "登錄成績",
@@ -79,7 +122,8 @@
       colName: "玩家",
       colRider: "騎士",
       colDefeated: "擊敗數",
-      colScore: "分數"
+      colScore: "分數",
+      colDiff: "難度"
     }
   };
 
@@ -101,8 +145,23 @@
     return I18N[getLang()] || I18N.en;
   }
 
+  function normalizeDiffId(diff) {
+    const d = String(diff || "balanced").toLowerCase();
+    if (d === "soul") return "master";
+    return DIFFICULTIES.some(item => item.id === d) ? d : "balanced";
+  }
+
+  function diffLabel(diffId) {
+    const id = normalizeDiffId(diffId);
+    const lang = getLang();
+    const item = DIFFICULTIES.find(d => d.id === id);
+    return item ? (item[lang] || item.en) : id.toUpperCase();
+  }
+
   function riderLabel(riderId) {
     const id = String(riderId || "").toLowerCase();
+    const lang = getLang();
+    if (RIDER_NAMES[lang]?.[id]) return RIDER_NAMES[lang][id];
     if (typeof g.UI?.riderName === "function") {
       const localized = g.UI.riderName({ id });
       if (localized) return localized;
@@ -117,61 +176,76 @@
     style.textContent = `
       .kf-sb-overlay {
         position: fixed; inset: 0; z-index: 9999;
-        background: rgba(8, 10, 16, 0.86);
+        background: rgba(6, 9, 17, 0.88);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
         display: flex; align-items: center; justify-content: center;
-        padding: 16px; font-family: system-ui, sans-serif; color: #f4f4f6;
+        padding: 16px; font-family: var(--kf-font-ui, system-ui, sans-serif); color: #f4f4f6;
       }
       .kf-sb-card {
-        width: 100%; max-width: 680px; max-height: 88vh;
-        background: #141824; border: 2px solid #e63946; border-radius: 10px;
-        box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+        width: 100%; max-width: 720px; max-height: 88vh;
+        background: #141824; border: 2px solid #ffd166; border-radius: 12px;
+        box-shadow: 0 14px 44px rgba(0, 0, 0, 0.78), 0 0 28px rgba(255, 209, 102, 0.25);
         display: flex; flex-direction: column; overflow: hidden;
       }
       .kf-sb-header {
         display: flex; align-items: center; justify-content: space-between;
         padding: 14px 18px; background: #1d2335; border-bottom: 1px solid #2f3852;
       }
-      .kf-sb-title { margin: 0; font-size: 18px; letter-spacing: 1px; color: #ffd166; }
+      .kf-sb-title {
+        margin: 0; font-size: 17px; letter-spacing: 0.08em; color: #ffd166;
+        font-family: var(--kf-font-display, 'Orbitron', sans-serif);
+      }
       .kf-sb-close {
         background: #2f3852; color: #fff; border: none; border-radius: 6px;
         padding: 6px 12px; cursor: pointer; font-weight: 700;
       }
+      .kf-sb-close:hover { background: #3f4b6e; }
       .kf-sb-tabs {
-        display: flex; gap: 8px; padding: 10px 18px; background: #181d2c;
+        display: flex; gap: 6px; padding: 10px 18px; background: #181d2c;
         border-bottom: 1px solid #2f3852; flex-wrap: wrap;
       }
       .kf-sb-tab {
         background: #242b40; color: #c7d0e2; border: 1px solid #394463;
-        border-radius: 6px; padding: 6px 14px; cursor: pointer; font-weight: 700;
+        border-radius: 6px; padding: 6px 11px; cursor: pointer; font-weight: 700;
+        font-size: 12px; letter-spacing: 0.05em;
       }
-      .kf-sb-tab.active { background: #e63946; color: #fff; border-color: #ff6b6b; }
+      .kf-sb-tab.active {
+        background: #ffd166; color: #160c00; border-color: #ffe58f;
+      }
       .kf-sb-body { padding: 14px 18px; overflow-y: auto; flex: 1; }
       .kf-sb-table { width: 100%; border-collapse: collapse; font-size: 14px; }
       .kf-sb-table th, .kf-sb-table td {
         padding: 8px 10px; text-align: left; border-bottom: 1px solid #252c40;
       }
       .kf-sb-table th { color: #ffd166; position: sticky; top: 0; background: #141824; }
-      .kf-sb-table tr.highlight { background: rgba(255, 209, 102, 0.2); font-weight: 700; }
+      .kf-sb-table tr.highlight { background: rgba(255, 209, 102, 0.22); font-weight: 700; }
       .kf-sb-form { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
       .kf-sb-summary {
-        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
         background: #1b2133; padding: 10px; border-radius: 8px; text-align: center;
       }
-      .kf-sb-summary strong { display: block; font-size: 18px; color: #ffd166; }
+      @media (max-width: 520px) {
+        .kf-sb-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .kf-sb-summary span { font-size: 11px; color: #9aa7c2; }
+      .kf-sb-summary strong { display: block; font-size: 16px; color: #ffd166; margin-top: 2px; }
       .kf-sb-input {
         width: 100%; box-sizing: border-box; padding: 12px; font-size: 20px;
         letter-spacing: 2px; text-align: center; font-family: monospace;
-        background: #0d1018; color: #fff; border: 2px solid #3d4a6d; border-radius: 8px;
+        background: #0d1018; color: #fff; border: 2px solid #00f0ff; border-radius: 8px;
       }
       .kf-sb-hint { font-size: 12px; color: #9aa7c2; text-align: center; }
-      .kf-sb-msg { font-size: 13px; text-align: center; min-height: 18px; color: #ff7b7b; }
+      .kf-sb-msg { font-size: 13px; text-align: center; min-height: 18px; color: #ff7b7b; margin: 0 0 8px; }
       .kf-sb-msg.ok { color: #6ee7b7; }
-      .kf-sb-actions { display: flex; gap: 10px; justify-content: center; }
+      .kf-sb-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
       .kf-sb-btn {
-        padding: 10px 20px; border: none; border-radius: 6px;
-        font-weight: 700; cursor: pointer; font-size: 14px;
+        padding: 10px 20px; border: none; border-radius: 8px;
+        font-weight: 800; cursor: pointer; font-size: 14px; letter-spacing: 0.06em;
       }
-      .kf-sb-btn.primary { background: #e63946; color: #fff; }
+      .kf-sb-btn.primary {
+        background: linear-gradient(180deg, #ffe58f 0%, #ffae00 100%); color: #160c00;
+      }
       .kf-sb-btn.secondary { background: #2f3852; color: #e2e8f0; }
       .kf-sb-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     `;
@@ -180,6 +254,10 @@
 
   function closeModal() {
     document.getElementById("kf-sb-overlay")?.remove();
+  }
+
+  function isOpen() {
+    return Boolean(document.getElementById("kf-sb-overlay"));
   }
 
   function createOverlay(titleText) {
@@ -201,6 +279,7 @@
     title.textContent = titleText;
 
     const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
     closeBtn.className = "kf-sb-close";
     closeBtn.textContent = L().close;
     closeBtn.onclick = closeModal;
@@ -218,18 +297,19 @@
   }
 
   async function fetchBoard(difficulty) {
-    const url = `${API_URL}?difficulty=${encodeURIComponent(difficulty)}&_t=${Date.now()}`;
+    const diff = normalizeDiffId(difficulty);
+    const url = `${API_URL}?difficulty=${encodeURIComponent(diff)}&_t=${Date.now()}`;
     const res = await fetch(url, { method: "GET" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   }
 
   async function submitScore({ name, difficulty, rider, defeated, score }) {
+    const diff = normalizeDiffId(difficulty);
     const res = await fetch(API_URL, {
       method: "POST",
-      // text/plain avoids CORS preflight issues with Google Apps Script
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ name, difficulty, rider, defeated, score })
+      body: JSON.stringify({ name, difficulty: diff, rider, defeated, score })
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
@@ -283,7 +363,7 @@
         Number(entry.score || 0).toLocaleString()
       ];
 
-      // Using textContent keeps < and > safe from HTML injection
+      // textContent keeps < and > safe from HTML injection
       cells.forEach(val => {
         const td = document.createElement("td");
         td.textContent = val;
@@ -297,7 +377,7 @@
     container.appendChild(table);
   }
 
-  function openBoard(initialDifficulty = "normal", prefetched = null) {
+  function openBoard(initialDifficulty = "balanced", prefetched = null) {
     const t = L();
     const lang = getLang();
     const { card } = createOverlay(t.boardTitle);
@@ -310,12 +390,12 @@
 
     card.append(tabs, body);
 
-    let activeDiff = String(initialDifficulty || DIFFICULTIES[0].id).toLowerCase();
+    let activeDiff = normalizeDiffId(initialDifficulty);
 
     async function loadDiff(diffId, initialData = null) {
-      activeDiff = diffId;
+      activeDiff = normalizeDiffId(diffId);
       [...tabs.children].forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.diff === diffId);
+        btn.classList.toggle("active", btn.dataset.diff === activeDiff);
       });
 
       if (initialData) {
@@ -330,7 +410,7 @@
 
       body.textContent = t.loading;
       try {
-        const data = await fetchBoard(diffId);
+        const data = await fetchBoard(activeDiff);
         if (activeDiff !== diffId) return;
         if (!data.ok) throw new Error(data.error || "API error");
         renderTable(body, data.entries);
@@ -342,6 +422,7 @@
 
     DIFFICULTIES.forEach(diff => {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.className = "kf-sb-tab";
       btn.dataset.diff = diff.id;
       btn.textContent = diff[lang] || diff.en;
@@ -352,9 +433,17 @@
     loadDiff(activeDiff, prefetched);
   }
 
-  function openSubmitModal({ difficulty = "normal", rider = "ichigo", defeated = 0, score = 0 }) {
+  function openSubmitModal({
+    difficulty = "balanced",
+    rider = "ichigo",
+    defeated = 0,
+    score = 0,
+    isVictory = false,
+    onSubmitted = null
+  }) {
     const t = L();
-    const { card } = createOverlay(t.signTitle);
+    const diff = normalizeDiffId(difficulty);
+    const { card } = createOverlay(isVictory ? t.signTitleWin : t.signTitleRun);
 
     const form = document.createElement("div");
     form.className = "kf-sb-form";
@@ -363,6 +452,7 @@
     summary.className = "kf-sb-summary";
 
     [
+      [t.colDiff, diffLabel(diff)],
       [t.colRider, riderLabel(rider)],
       [t.colDefeated, String(defeated)],
       [t.colScore, Number(score || 0).toLocaleString()]
@@ -401,13 +491,15 @@
     actions.className = "kf-sb-actions";
 
     const submitBtn = document.createElement("button");
+    submitBtn.type = "button";
     submitBtn.className = "kf-sb-btn primary";
     submitBtn.textContent = t.submit;
 
     const skipBtn = document.createElement("button");
+    skipBtn.type = "button";
     skipBtn.className = "kf-sb-btn secondary";
     skipBtn.textContent = t.skip;
-    skipBtn.onclick = () => openBoard(difficulty);
+    skipBtn.onclick = closeModal;
 
     async function doSubmit() {
       const name = input.value.trim();
@@ -422,9 +514,10 @@
       msg.textContent = "";
 
       try {
-        const res = await submitScore({ name, difficulty, rider, defeated, score });
+        const res = await submitScore({ name, difficulty: diff, rider, defeated, score });
         if (!res.ok) throw new Error(res.error || "Submit failed");
-        openBoard(difficulty, res);
+        if (typeof onSubmitted === "function") onSubmitted(res);
+        openBoard(diff, res);
       } catch (err) {
         console.warn("[KFScoreboard] Submit failed:", err);
         msg.textContent = t.error;
@@ -435,7 +528,11 @@
 
     submitBtn.onclick = doSubmit;
     input.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter") doSubmit();
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        doSubmit();
+      }
     });
 
     actions.append(submitBtn, skipBtn);
@@ -445,13 +542,17 @@
   }
 
   g.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape") closeModal();
+    if (ev.key === "Escape" && isOpen()) {
+      ev.preventDefault();
+      closeModal();
+    }
   });
 
   g.KFScoreboard = {
     openBoard,
     openSubmitModal,
     close: closeModal,
+    isOpen,
     validateName: (s) => NAME_REGEX.test(String(s || "").trim())
   };
 })(window);
