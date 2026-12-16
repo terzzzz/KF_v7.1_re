@@ -1,6 +1,6 @@
 /**
- * Character Selection Screen, BGM Manager, Trilingual (EN/JA/ZH) UI & Match Preparation
- * Path: js/vs_select.js
+- Character Selection Screen, BGM Manager, Trilingual (EN/JA/ZH) UI & Match Preparation
+- Path: js/vs_select.js
  */
 
 (function (window) {
@@ -41,6 +41,7 @@
   let creditsFetch = null;
   let movelistRenderSeq = 0;
   let lastPlayedTrack = null;
+  let startingMatch = false;
 
   function normalizeLang(lang) {
     return (lang === 'ja' || lang === 'zh') ? lang : 'en';
@@ -93,7 +94,7 @@
       }
       return null;
     } catch (err) {
-      console.warn('Failed to load data/moves.json:', err);
+      console.warn('Failed to load movelist:', err);
       return null;
     }
   }
@@ -110,7 +111,7 @@
           .catch(err => { creditsFetch = null; throw err; });
         await creditsFetch;
       } catch (err) {
-        console.warn('Failed to load data/credits.json:', err);
+        console.warn('Failed to load credits:', err);
         return dict.creditsError;
       }
     }
@@ -119,7 +120,7 @@
     return Array.isArray(raw) ? raw.join('\n') : String(raw);
   }
 
-/** Updates the mobile-landscape portrait prompt text to match the active language. */
+  /** Updates the mobile-landscape portrait prompt text to match the active language. */
   function updatePortraitOverlayLanguage() {
     const overlay = document.getElementById('portrait-orientation-overlay');
     if (!overlay) return;
@@ -139,7 +140,7 @@
       rotateSub: 'Use portrait orientation.',
       step1Header: 'STEP 1: SELECT PLAYER 1 RIDER',
       step2Header: 'STEP 2: SELECT PLAYER 2 RIDER',
-      step3Header: 'READY FOR BATTLE!',
+      step3Header: 'READY FOR BOUT!',
       trackerStep1: '01 P1 SELECT',
       trackerStep2: '02 P2 SELECT',
       trackerStep3: '03 VS READY',
@@ -151,16 +152,16 @@
       difficultyLabel: 'DIFFICULTY:',
       movelistBtn: '📋 MOVELIST',
       movelistLoading: 'Loading movelist...',
-      movelistError: 'Unable to load movelist file.',
+      movelistError: 'Unable to load movelist.',
       creditsLoading: 'Loading credits...',
-      creditsError: 'Unable to load credits file.',
+      creditsError: 'Unable to load credits.',
       dockStep1: 'QUICK SELECT — CLICK TO ASSIGN PLAYER 1',
       dockStep2: 'QUICK SELECT — CLICK TO ASSIGN PLAYER 2',
-      dockStep3: 'MATCHUP LOCKED — READY FOR BATTLE',
+      dockStep3: 'MATCHUP LOCKED — READY TO START',
       backBtn: 'BACK',
       confirmP1Btn: 'CONFIRM P1',
       confirmP2Btn: 'CONFIRM P2',
-      startGameBtn: 'START GAME',
+      startGameBtn: 'START MATCH',
       errorCpuBanner: 'AT LEAST ONE PLAYER MUST BE CPU.',
       howtoLink: '? HOW TO PLAY',
       creditsLink: '★ CREDITS',
@@ -182,7 +183,9 @@
         riderman: 'Riderman',
         x: 'Kamen Rider X',
         amazon: 'Kamen Rider Amazon',
-        stronger: 'Kamen Rider Stronger'
+        stronger: 'Kamen Rider Stronger',
+        skyrider: 'Kamen Rider Skyrider',
+        super_1: 'Kamen Rider Super-1'
       },
       riderShortNames: {
         ichigo: 'Ichigo',
@@ -191,7 +194,9 @@
         riderman: 'Riderman',
         x: 'X',
         amazon: 'Amazon',
-        stronger: 'Stronger'
+        stronger: 'Stronger',
+        skyrider: 'Skyrider',
+        super_1: 'Super-1'
       },
       movelistSheetSub: (lp) => `MAX LP: ${lp} • COMMAND & COMBAT DATA SHEET`,
       catBasicTitle: 'Basic Attack (D-Stance)',
@@ -214,7 +219,7 @@
 
           <div class="kf-howto-section">
             <h3>1. Select Your Rider &amp; Match Setup</h3>
-            <p>Pick your Kamen Rider on the character selection screen. Choose whether to battle a friend or face off against CPU opponents ranging from <strong>TREE-HOPPER</strong> (Easy) up to the 49-matrix neural <strong>RIDER</strong> tier.</p>
+            <p>Pick your Kamen Rider on the character selection screen. Choose whether to spar with a friend or face off against CPU rivals ranging from <strong>TREE-HOPPER</strong> (Easy) up to the elite <strong>RIDER</strong> tier.</p>
           </div>
 
           <div class="kf-howto-section">
@@ -260,10 +265,10 @@
             <h3>3. General Strategy</h3>
             <ul class="kf-howto-list">
               <li><strong>Hold a Direction Key:</strong> Hold W, A, S, or D to charge your power up to 100%.</li>
-              <li><strong>Lock in Your Move:</strong> Press I, J, K, or L before the decision timer expires to confirm your action.</li>
+              <li><strong>Lock in Your Move:</strong> Press I, J, K, or L before the 8-second decision timer expires to confirm your action.</li>
               <li><strong>Build CHI with Basic Strikes:</strong> Use D-Stance physical attacks to hit your opponent and quickly fill your CHI meter.</li>
               <li><strong>Guard Incoming Threats:</strong> Use A-Stance blocks to reduce damage when you suspect your opponent is preparing a large attack.</li>
-              <li><strong>Unleash Finishers:</strong> Once your CHI meter is high, use S-Stance to deal big damage to KO your opponent.</li>
+              <li><strong>Unleash Finishers:</strong> Once your CHI meter is high, use S-Stance to deal decisive damage and win the bout.</li>
             </ul>
           </div>
         </div>
@@ -275,7 +280,7 @@
       rotateSub: '縦向き（ポートレート）にしてプレイしてください。',
       step1Header: 'STEP 1: プレイヤー1のライダーを選択',
       step2Header: 'STEP 2: プレイヤー2のライダーを選択',
-      step3Header: 'バトル準備完了！',
+      step3Header: '手合わせ準備完了！',
       trackerStep1: '01 P1選択',
       trackerStep2: '02 P2選択',
       trackerStep3: '03 準備完了',
@@ -287,16 +292,16 @@
       difficultyLabel: '難易度:',
       movelistBtn: '📋 技表',
       movelistLoading: '技表を読み込み中...',
-      movelistError: '技表ファイルを読み込めませんでした。',
+      movelistError: '技表を読み込めませんでした。',
       creditsLoading: 'クレジットを読み込み中...',
-      creditsError: 'クレジットファイルを読み込めませんでした。',
+      creditsError: 'クレジットを読み込めませんでした。',
       dockStep1: 'クイック選択 ― クリックしてプレイヤー1を決定',
       dockStep2: 'クイック選択 ― クリックしてプレイヤー2を決定',
-      dockStep3: '対戦カード決定 ― バトル開始可能',
+      dockStep3: '対戦カード決定 ― 手合わせ開始可能',
       backBtn: '戻る',
       confirmP1Btn: 'P1 決定',
       confirmP2Btn: 'P2 決定',
-      startGameBtn: 'バトル開始',
+      startGameBtn: '試合開始',
       errorCpuBanner: '少なくとも1人はCPUにする必要があります。',
       howtoLink: '? 遊び方',
       creditsLink: '★ クレジット',
@@ -318,7 +323,9 @@
         riderman: 'ライダーマン',
         x: '仮面ライダーX',
         amazon: '仮面ライダーアマゾン',
-        stronger: '仮面ライダーストロンガー'
+        stronger: '仮面ライダーストロンガー',
+        skyrider: 'スカイライダー',
+        super_1: '仮面ライダースーパー1'
       },
       riderShortNames: {
         ichigo: '1号',
@@ -327,7 +334,9 @@
         riderman: 'ライダーマン',
         x: 'X',
         amazon: 'アマゾン',
-        stronger: 'ストロンガー'
+        stronger: 'ストロンガー',
+        skyrider: 'スカイ',
+        super_1: 'スーパー1'
       },
       movelistSheetSub: (lp) => `最大LP: ${lp} • コマンド＆技データ一覧`,
       catBasicTitle: '通常攻撃 (Dスタンス)',
@@ -349,8 +358,8 @@
           <h2 class="kf-howto-main-title">遊び方（HOW TO PLAY）</h2>
 
           <div class="kf-howto-section">
-            <h3>1. ライダーと対戦モードの選択</h3>
-            <p>キャラクター選択画面で仮面ライダーを選択します。対人戦またはCPU戦（入門向けの<strong>「ツノゼミ」</strong>から、49マトリクスAI搭載の最高峰<strong>「ライダー」</strong>まで選択可能）を設定してバトルに挑みましょう。</p>
+            <h3>1. ライダーと試合設定の選択</h3>
+            <p>キャラクター選択画面で仮面ライダーを選択します。対人戦またはCPU戦（入門向けの<strong>「ツノゼミ」</strong>から、最高峰の<strong>「ライダー」</strong>級まで選択可能）を設定して手合わせに挑みましょう。</p>
           </div>
 
           <div class="kf-howto-section">
@@ -393,13 +402,13 @@
           </div>
 
           <div class="kf-howto-section">
-            <h3>3. バトルの戦略ガイド</h3>
+            <h3>3. 駆け引きのポイント</h3>
             <ul class="kf-howto-list">
               <li><strong>方向キーを長押し：</strong> W・A・S・Dのいずれかを押し続けてパワーを最大100%までチャージします。</li>
-              <li><strong>技の確定（ロックイン）：</strong> 制限時間が切れる前に I・J・K・L を押して行動を確定させます。</li>
+              <li><strong>技の確定（ロックイン）：</strong> 8秒の制限時間が切れる前に I・J・K・L を押して行動を確定させます。</li>
               <li><strong>通常攻撃で「氣」を溜める：</strong> Dスタンスの打撃を当てて、素早く氣ゲージを溜めましょう。</li>
               <li><strong>危険な大技をガード：</strong> 相手が大技を狙っていると感じたら、Aスタンスで確実に防御しましょう。</li>
-              <li><strong>必殺技でトドメ：</strong> 氣ゲージが十分に溜まったら、Sスタンスの必殺技を叩き込んでKOを狙いましょう！</li>
+              <li><strong>必殺技で決着：</strong> 氣ゲージが十分に溜まったら、Sスタンスの必殺技を叩き込んで勝利を掴みましょう！</li>
             </ul>
           </div>
         </div>
@@ -411,7 +420,7 @@
       rotateSub: '請使用直向模式進行遊戲。',
       step1Header: 'STEP 1: 選擇玩家1的騎士',
       step2Header: 'STEP 2: 選擇玩家2的騎士',
-      step3Header: '戰鬥準備就緒！',
+      step3Header: '切磋準備就緒！',
       trackerStep1: '01 P1選擇',
       trackerStep2: '02 P2選擇',
       trackerStep3: '03 準備就緒',
@@ -423,16 +432,16 @@
       difficultyLabel: '難度:',
       movelistBtn: '📋 出招表',
       movelistLoading: '正在載入出招表...',
-      movelistError: '無法載入出招表檔案。',
+      movelistError: '無法載入出招表。',
       creditsLoading: '正在載入製作名單...',
-      creditsError: '無法載入製作名單檔案。',
+      creditsError: '無法載入製作名單。',
       dockStep1: '快速選擇 — 點擊指派玩家 1',
       dockStep2: '快速選擇 — 點擊指派玩家 2',
-      dockStep3: '對戰陣容已鎖定 — 準備開戰',
+      dockStep3: '對局陣容已鎖定 — 準備開始',
       backBtn: '返回',
       confirmP1Btn: '確認 P1',
       confirmP2Btn: '確認 P2',
-      startGameBtn: '開始戰鬥',
+      startGameBtn: '開始切磋',
       errorCpuBanner: '至少需要一名玩家設為 CPU。',
       howtoLink: '? 遊戲說明',
       creditsLink: '★ 製作名單',
@@ -454,7 +463,9 @@
         riderman: '騎士人',
         x: '假面騎士X',
         amazon: '假面騎士亞馬遜',
-        stronger: '假面騎士強人'
+        stronger: '假面騎士強人',
+        skyrider: '天空騎士',
+        super_1: '假面騎士Super-1'
       },
       riderShortNames: {
         ichigo: '1號',
@@ -463,7 +474,9 @@
         riderman: '騎士人',
         x: 'X',
         amazon: '亞馬遜',
-        stronger: '強人'
+        stronger: '強人',
+        skyrider: '天空',
+        super_1: 'Super-1'
       },
       movelistSheetSub: (lp) => `最大LP: ${lp} • 指令與招式數據表`,
       catBasicTitle: '普通攻擊 (D架式)',
@@ -485,12 +498,12 @@
           <h2 class="kf-howto-main-title">遊戲說明（HOW TO PLAY）</h2>
 
           <div class="kf-howto-section">
-            <h3>1. 選擇騎士與對戰設定</h3>
-            <p>在角色選擇畫面挑選您的假面騎士。您可以選擇雙人對戰，或挑戰從入門級<strong>「角蟬」</strong>到搭載49矩陣神經AI的最高階<strong>「騎士」</strong>級別CPU對手。</p>
+            <h3>1. 選擇騎士與對局設定</h3>
+            <p>在角色選擇畫面挑選您的假面騎士。您可以選擇雙人切磋，或挑戰從入門級<strong>「角蟬」</strong>到最高階<strong>「騎士」</strong>級別的CPU對手。</p>
           </div>
 
           <div class="kf-howto-section">
-            <h3>2. 戰鬥操作與架式系統</h3>
+            <h3>2. 操作方式與架式系統</h3>
             <p>所有行動皆需結合<strong>方向鍵（選擇招式類型並蓄力）</strong>與<strong>動作鍵（發動招式）</strong>來執行。</p>
 
             <div class="kf-howto-table-wrap">
@@ -529,13 +542,13 @@
           </div>
 
           <div class="kf-howto-section">
-            <h3>3. 戰鬥策略要點</h3>
+            <h3>3. 切磋策略要點</h3>
             <ul class="kf-howto-list">
               <li><strong>長按方向鍵：</strong> 按住 W、A、S 或 D 鍵可將能量蓄力至 100%。</li>
-              <li><strong>鎖定出招：</strong> 在決策倒數結束前按下 I、J、K 或 L 確認您的行動。</li>
+              <li><strong>鎖定出招：</strong> 在 8 秒決策倒數結束前按下 I、J、K 或 L 確認您的行動。</li>
               <li><strong>以普攻累積「氣」：</strong> 使用 D 架式物理攻擊命中對手，快速充能氣量表。</li>
               <li><strong>防禦致命威脅：</strong> 預判對手準備施放高傷大招時，切換 A 架式進行減傷防禦。</li>
-              <li><strong>施放必殺終結：</strong> 當「氣」累積充足時，發動 S 架式必殺技給予重創並擊倒對手！</li>
+              <li><strong>施放必殺決勝：</strong> 當「氣」累積充足時，發動 S 架式必殺技給予重創並分出勝負！</li>
             </ul>
           </div>
         </div>
@@ -568,7 +581,7 @@
   }
 
   /** Sets the active game language ('en', 'ja', or 'zh') and refreshes all VS Select UI & Modals. */
-window.setGameLanguage = function (lang) {
+  window.setGameLanguage = function (lang) {
     window.gameLang = normalizeLang(lang);
     document.documentElement.lang = window.gameLang;
 
@@ -677,7 +690,7 @@ window.setGameLanguage = function (lang) {
   }
 
   /*
-   * All 7 Riders (7x7 = 49 Matrix) enabled for RIDER difficulty.
+   * All 9 Riders (9x9 = 81 Matrix) enabled for RIDER difficulty.
    */
   const RIDER_READY_IDS = new Set([
     'ichigo',
@@ -686,7 +699,9 @@ window.setGameLanguage = function (lang) {
     'riderman',
     'x',
     'amazon',
-    'stronger'
+    'stronger',
+    'skyrider',
+    'super_1'
   ]);
 
   function riderLevelAvailable(rider) {
@@ -742,7 +757,6 @@ window.setGameLanguage = function (lang) {
       return;
     }
 
-    // Load modern geometric display fonts + Noto Sans JP/TC for Japanese & Chinese UI
     if (!document.getElementById('kf-modern-fonts')) {
       const fontLink = document.createElement('link');
       fontLink.id = 'kf-modern-fonts';
@@ -765,8 +779,6 @@ window.setGameLanguage = function (lang) {
         --kf-gold: #ffd166;
         --kf-bg-deep: #070a12;
       }
-
-
 
       /* --- Screen Atmosphere & Cyber Grid --- */
       #vs-select-screen {
@@ -794,7 +806,6 @@ window.setGameLanguage = function (lang) {
         z-index: 0;
       }
 
-      /* Keep normal layout blocks above the grid without overriding fixed/absolute floating buttons or modals */
       #vs-select-screen > :not(#kf-howto-link):not(#kf-credits-link):not(.kf-howto-link):not(.kf-credits-link):not(.kf-credits-modal-backdrop) {
         z-index: 1;
       }
@@ -2052,7 +2063,6 @@ window.setGameLanguage = function (lang) {
     const localizedSub = escapeHtml(dict.movelistSheetSub(riderObj.maxLp || 3000));
     const riderIconSafe = escapeHtml(riderObj.icon);
 
-    // Show immediate header + loading indicator if JSON is not cached yet
     if (!MOVELIST_CACHE[riderObj.id]) {
       bodyEl.innerHTML = `
         <div class="kf-movelist-header-banner">
@@ -2096,7 +2106,7 @@ window.setGameLanguage = function (lang) {
     bodyEl.scrollTop = 0;
   }
 
-  /** Ensures the Movelist modal container exists inside #vs-select-screen. */
+  /** Ensures the Movelist modal container exists. */
   function ensureMovelistUI() {
     const selectScreen = document.getElementById('vs-select-screen');
     if (!selectScreen) return;
@@ -2199,7 +2209,7 @@ window.setGameLanguage = function (lang) {
     modal.style.display = 'none';
   };
 
-  /** Opens the upper-layer Credits modal on the VS Selection screen. */
+  /** Opens the upper-layer Credits modal. */
   window.openCreditsModal = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     if (e && e.stopPropagation) e.stopPropagation();
@@ -2236,7 +2246,7 @@ window.setGameLanguage = function (lang) {
     if (okBtn) okBtn.focus();
   };
 
-  /** Closes the Credits modal and returns focus to the VS Selection screen. */
+  /** Closes the Credits modal. */
   window.closeCreditsModal = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     if (e && e.stopPropagation) e.stopPropagation();
@@ -2248,7 +2258,7 @@ window.setGameLanguage = function (lang) {
     modal.style.display = 'none';
   };
 
-  /** Opens the upper-layer How To Play modal on the VS Selection screen. */
+  /** Opens the upper-layer How To Play modal. */
   window.openHowToPlayModal = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     if (e && e.stopPropagation) e.stopPropagation();
@@ -2283,7 +2293,7 @@ window.setGameLanguage = function (lang) {
     if (okBtn) okBtn.focus();
   };
 
-  /** Closes the How To Play modal and returns focus to the VS Selection screen. */
+  /** Closes the How To Play modal. */
   window.closeHowToPlayModal = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     if (e && e.stopPropagation) e.stopPropagation();
@@ -2295,7 +2305,7 @@ window.setGameLanguage = function (lang) {
     modal.style.display = 'none';
   };
 
-  /** Ensures the Credits link and upper-layer modal exist inside #vs-select-screen. */
+  /** Ensures the Credits link and upper-layer modal exist. */
   function ensureCreditsUI() {
     const selectScreen = document.getElementById('vs-select-screen');
     if (!selectScreen) return;
@@ -2376,7 +2386,7 @@ window.setGameLanguage = function (lang) {
     }
   }
 
-  /** Ensures the How To Play link and upper-layer modal exist inside #vs-select-screen. */
+  /** Ensures the How To Play link and upper-layer modal exist. */
   function ensureHowToPlayUI() {
     const selectScreen = document.getElementById('vs-select-screen');
     if (!selectScreen) return;
@@ -2598,6 +2608,8 @@ window.setGameLanguage = function (lang) {
 
   // Modal Escape/Enter & VS Select keyboard navigation
   document.addEventListener('keydown', function (event) {
+    if (window.KFScoreboard?.isOpen?.()) return;
+
     const creditsModal = document.getElementById('kf-credits-modal');
     const howtoModal = document.getElementById('kf-howto-modal');
     const movelistModal = document.getElementById('kf-movelist-modal');
@@ -2632,7 +2644,7 @@ window.setGameLanguage = function (lang) {
     }
   });
 
-  // Default fallback roster definitions (all 7 Riders)
+  // Default fallback roster definitions
   window.AVAILABLE_RIDERS = window.AVAILABLE_RIDERS || [
     { id: 'ichigo', name: 'Kamen Rider Ichigo', icon: 'assets/images/icons/ichigo.png', maxLp: 3000 },
     { id: 'nigo', name: 'Kamen Rider Nigo', icon: 'assets/images/icons/nigo.png', maxLp: 3300 },
@@ -2645,7 +2657,7 @@ window.setGameLanguage = function (lang) {
 
   // Global VS Selection state controller
   window.vsSelectionState = window.vsSelectionState || {
-    step: 1,           // Step 1: P1 Select, Step 2: P2 Select, Step 3: Ready
+    step: 1,
     p1Index: 0,
     p1IsCPU: false,
     p1Difficulty: 'balanced',
@@ -2734,7 +2746,6 @@ window.setGameLanguage = function (lang) {
     window.updateSelectionUI();
   };
 
-  // Step confirmation alias mappings
   window.handleConfirmStep = window.confirmStep;
   window.handleBackStep = window.goBackStep;
 
@@ -2880,7 +2891,6 @@ window.setGameLanguage = function (lang) {
     const state = window.vsSelectionState;
     const riders = window.AVAILABLE_RIDERS || [];
 
-    // Allow cycling difficulty on any step as long as this slot is set to CPU
     if (!state[playerKey + 'IsCPU']) {
       return;
     }
@@ -2906,7 +2916,7 @@ window.setGameLanguage = function (lang) {
   };
 
   /** Synchronizes selection screen UI elements, controls, and card highlights with selection state & active language. */
-window.updateSelectionUI = function() {
+  window.updateSelectionUI = function() {
     updatePortraitOverlayLanguage();
     ensureCreditsUI();
     ensureHowToPlayUI();
@@ -3106,8 +3116,10 @@ window.updateSelectionUI = function() {
     updateRosterDockUI();
   };
 
-  /** Validates selection state and transitions to live battle mode via startBattle(). */
+  /** Validates selection state, preloads matchup media/matrix, and transitions to live match via startBattle(). */
   window.validateAndStartMatch = function() {
+    if (startingMatch) return false;
+
     const dict = t();
     const state = window.vsSelectionState;
 
@@ -3128,6 +3140,8 @@ window.updateSelectionUI = function() {
       errorBanner.style.display = 'none';
     }
 
+    startingMatch = true;
+
     updatePortraitOverlayLanguage();
     window.closeCreditsModal();
     window.closeHowToPlayModal();
@@ -3139,18 +3153,6 @@ window.updateSelectionUI = function() {
 
     window.stopSelectionBGM();
     window.playBattleBGM();
-
-    const selectScreen = document.getElementById('vs-select-screen');
-    const battleScreen = document.getElementById('battle-screen');
-
-    if (selectScreen) {
-      selectScreen.hidden = true;
-      selectScreen.style.display = 'none';
-    }
-    if (battleScreen) {
-      battleScreen.hidden = false;
-      battleScreen.style.display = '';
-    }
 
     const riders = window.AVAILABLE_RIDERS;
     const p1Idx = normalizeIndex(state.p1Index, riders.length);
@@ -3166,9 +3168,33 @@ window.updateSelectionUI = function() {
       lang: window.gameLang
     };
 
-    if (typeof window.startBattle === 'function') {
-      window.startBattle(matchConfig);
+    const selectScreen = document.getElementById('vs-select-screen');
+    const battleScreen = document.getElementById('battle-screen');
+
+    if (selectScreen) {
+      selectScreen.hidden = true;
+      selectScreen.style.display = 'none';
     }
+
+    (async () => {
+      try {
+        if (window.KFMatchIntro && typeof window.KFMatchIntro.runLoadingScreen === 'function') {
+          await window.KFMatchIntro.runLoadingScreen(matchConfig);
+        }
+
+        if (battleScreen) {
+          battleScreen.hidden = false;
+          battleScreen.style.display = '';
+        }
+
+        if (typeof window.startBattle === 'function') {
+          window.startBattle(matchConfig);
+        }
+      } finally {
+        startingMatch = false;
+      }
+    })();
+
     return true;
   };
 
@@ -3227,8 +3253,9 @@ window.updateSelectionUI = function() {
       window.validateAndStartMatch();
     }
   });
-   // DOM initialization and roster fetching
-   document.addEventListener('DOMContentLoaded', async () => {
+
+  // DOM initialization and roster fetching
+  document.addEventListener('DOMContentLoaded', async () => {
     updatePortraitOverlayLanguage();
     protectStartPromptButtons();
 
@@ -3271,8 +3298,6 @@ window.updateSelectionUI = function() {
     window.addEventListener('touchstart', unlockAudio, { passive: true });
     window.addEventListener('keydown', unlockAudio);
   });
-
-
 
   window.refreshVsSelectLanguage = function () {
     window.updateSelectionUI();
