@@ -443,7 +443,6 @@
         if (fillEl) fillEl.classList.add("is-ready");
       }
 
-      // Sync automatically when game.js finishes preloading and reveals #start-prompt
       if (promptEl && typeof MutationObserver !== "undefined") {
         const observer = new MutationObserver(() => {
           if (!promptEl.hidden) {
@@ -454,7 +453,6 @@
         observer.observe(promptEl, { attributes: true, attributeFilter: ["hidden", "style"] });
       }
 
-      // Sync percentage display if game.js updates #loading-bar-fill directly
       if (fillEl && typeof MutationObserver !== "undefined") {
         const barObs = new MutationObserver(() => {
           const m = String(fillEl.style.width || "").match(/([\d.]+)%/);
@@ -692,108 +690,75 @@
     })();
   </script>
 
-  <!-- Hardcoded 49-Matchup Matrix Manifest & Google Script / Drive Bridge -->
+  <!-- 81-Matchup Matrix Manifest (9 Riders x 9 Riders) & Google Script / Drive Bridge -->
   <script>
     (function (g) {
       "use strict";
 
       const GDRIVE_FOLDER_ID = "15P5HeKqLxMYw3ykirJj2HMT726SZnkId";
-      const STORAGE_PREFIX = "kf_matrix49_v5_";
+      const STORAGE_PREFIX = "kf_matrix81_v5_";
       const GAS_URL_STORAGE_KEY = "kf_gdrive_gas_webapp_url";
+      const DEFAULT_GAS_WEBAPP_URL =
+        "https://script.google.com/macros/s/AKfycbyTcELYnm4x-nLXhQE36V34cnl_CbWXK_KqM5PouBk7d_-MeDv7kpxwnr9mXeP5zmlb/exec";
 
-      const ACTIVE_RIDERS_7 = Object.freeze([
+      const ACTIVE_RIDERS_9 = Object.freeze([
         { index: 0, id: "ichigo",   code: "r0", name: "Kamen Rider Ichigo" },
         { index: 1, id: "nigo",     code: "r1", name: "Kamen Rider Nigo" },
         { index: 2, id: "v3",       code: "r2", name: "Kamen Rider V3" },
         { index: 3, id: "riderman", code: "r3", name: "Riderman" },
         { index: 4, id: "x",        code: "r4", name: "Kamen Rider X" },
         { index: 5, id: "amazon",   code: "r5", name: "Kamen Rider Amazon" },
-        { index: 6, id: "stronger", code: "r6", name: "Kamen Rider Stronger" }
+        { index: 6, id: "stronger", code: "r6", name: "Kamen Rider Stronger" },
+        { index: 7, id: "skyrider", code: "r7", name: "Kamen Rider Skyrider" },
+        { index: 8, id: "super_1",  code: "r8", name: "Kamen Rider Super-1" }
       ]);
 
-      // Hardcoded 49 Matchup Matrices (7 Riders x 7 Riders)
-      const HARDCODED_49_MATRICES = Object.freeze({
-        "r0_vs_r0": { key: "r0_vs_r0", p1: 0, p2: 0, p1Id: "ichigo",   p2Id: "ichigo",   file: "matrix_r0_vs_r0.json" },
-        "r0_vs_r1": { key: "r0_vs_r1", p1: 0, p2: 1, p1Id: "ichigo",   p2Id: "nigo",     file: "matrix_r0_vs_r1.json" },
-        "r0_vs_r2": { key: "r0_vs_r2", p1: 0, p2: 2, p1Id: "ichigo",   p2Id: "v3",       file: "matrix_r0_vs_r2.json" },
-        "r0_vs_r3": { key: "r0_vs_r3", p1: 0, p2: 3, p1Id: "ichigo",   p2Id: "riderman", file: "matrix_r0_vs_r3.json" },
-        "r0_vs_r4": { key: "r0_vs_r4", p1: 0, p2: 4, p1Id: "ichigo",   p2Id: "x",        file: "matrix_r0_vs_r4.json" },
-        "r0_vs_r5": { key: "r0_vs_r5", p1: 0, p2: 5, p1Id: "ichigo",   p2Id: "amazon",   file: "matrix_r0_vs_r5.json" },
-        "r0_vs_r6": { key: "r0_vs_r6", p1: 0, p2: 6, p1Id: "ichigo",   p2Id: "stronger", file: "matrix_r0_vs_r6.json" },
-
-        "r1_vs_r0": { key: "r1_vs_r0", p1: 1, p2: 0, p1Id: "nigo",     p2Id: "ichigo",   file: "matrix_r1_vs_r0.json" },
-        "r1_vs_r1": { key: "r1_vs_r1", p1: 1, p2: 1, p1Id: "nigo",     p2Id: "nigo",     file: "matrix_r1_vs_r1.json" },
-        "r1_vs_r2": { key: "r1_vs_r2", p1: 1, p2: 2, p1Id: "nigo",     p2Id: "v3",       file: "matrix_r1_vs_r2.json" },
-        "r1_vs_r3": { key: "r1_vs_r3", p1: 1, p2: 3, p1Id: "nigo",     p2Id: "riderman", file: "matrix_r1_vs_r3.json" },
-        "r1_vs_r4": { key: "r1_vs_r4", p1: 1, p2: 4, p1Id: "nigo",     p2Id: "x",        file: "matrix_r1_vs_r4.json" },
-        "r1_vs_r5": { key: "r1_vs_r5", p1: 1, p2: 5, p1Id: "nigo",     p2Id: "amazon",   file: "matrix_r1_vs_r5.json" },
-        "r1_vs_r6": { key: "r1_vs_r6", p1: 1, p2: 6, p1Id: "nigo",     p2Id: "stronger", file: "matrix_r1_vs_r6.json" },
-
-        "r2_vs_r0": { key: "r2_vs_r0", p1: 2, p2: 0, p1Id: "v3",       p2Id: "ichigo",   file: "matrix_r2_vs_r0.json" },
-        "r2_vs_r1": { key: "r2_vs_r1", p1: 2, p2: 1, p1Id: "v3",       p2Id: "nigo",     file: "matrix_r2_vs_r1.json" },
-        "r2_vs_r2": { key: "r2_vs_r2", p1: 2, p2: 2, p1Id: "v3",       p2Id: "v3",       file: "matrix_r2_vs_r2.json" },
-        "r2_vs_r3": { key: "r2_vs_r3", p1: 2, p2: 3, p1Id: "v3",       p2Id: "riderman", file: "matrix_r2_vs_r3.json" },
-        "r2_vs_r4": { key: "r2_vs_r4", p1: 2, p2: 4, p1Id: "v3",       p2Id: "x",        file: "matrix_r2_vs_r4.json" },
-        "r2_vs_r5": { key: "r2_vs_r5", p1: 2, p2: 5, p1Id: "v3",       p2Id: "amazon",   file: "matrix_r2_vs_r5.json" },
-        "r2_vs_r6": { key: "r2_vs_r6", p1: 2, p2: 6, p1Id: "v3",       p2Id: "stronger", file: "matrix_r2_vs_r6.json" },
-
-        "r3_vs_r0": { key: "r3_vs_r0", p1: 3, p2: 0, p1Id: "riderman", p2Id: "ichigo",   file: "matrix_r3_vs_r0.json" },
-        "r3_vs_r1": { key: "r3_vs_r1", p1: 3, p2: 1, p1Id: "riderman", p2Id: "nigo",     file: "matrix_r3_vs_r1.json" },
-        "r3_vs_r2": { key: "r3_vs_r2", p1: 3, p2: 2, p1Id: "riderman", p2Id: "v3",       file: "matrix_r3_vs_r2.json" },
-        "r3_vs_r3": { key: "r3_vs_r3", p1: 3, p2: 3, p1Id: "riderman", p2Id: "riderman", file: "matrix_r3_vs_r3.json" },
-        "r3_vs_r4": { key: "r3_vs_r4", p1: 3, p2: 4, p1Id: "riderman", p2Id: "x",        file: "matrix_r3_vs_r4.json" },
-        "r3_vs_r5": { key: "r3_vs_r5", p1: 3, p2: 5, p1Id: "riderman", p2Id: "amazon",   file: "matrix_r3_vs_r5.json" },
-        "r3_vs_r6": { key: "r3_vs_r6", p1: 3, p2: 6, p1Id: "riderman", p2Id: "stronger", file: "matrix_r3_vs_r6.json" },
-
-        "r4_vs_r0": { key: "r4_vs_r0", p1: 4, p2: 0, p1Id: "x",        p2Id: "ichigo",   file: "matrix_r4_vs_r0.json" },
-        "r4_vs_r1": { key: "r4_vs_r1", p1: 4, p2: 1, p1Id: "x",        p2Id: "nigo",     file: "matrix_r4_vs_r1.json" },
-        "r4_vs_r2": { key: "r4_vs_r2", p1: 4, p2: 2, p1Id: "x",        p2Id: "v3",       file: "matrix_r4_vs_r2.json" },
-        "r4_vs_r3": { key: "r4_vs_r3", p1: 4, p2: 3, p1Id: "x",        p2Id: "riderman", file: "matrix_r4_vs_r3.json" },
-        "r4_vs_r4": { key: "r4_vs_r4", p1: 4, p2: 4, p1Id: "x",        p2Id: "x",        file: "matrix_r4_vs_r4.json" },
-        "r4_vs_r5": { key: "r4_vs_r5", p1: 4, p2: 5, p1Id: "x",        p2Id: "amazon",   file: "matrix_r4_vs_r5.json" },
-        "r4_vs_r6": { key: "r4_vs_r6", p1: 4, p2: 6, p1Id: "x",        p2Id: "stronger", file: "matrix_r4_vs_r6.json" },
-
-        "r5_vs_r0": { key: "r5_vs_r0", p1: 5, p2: 0, p1Id: "amazon",   p2Id: "ichigo",   file: "matrix_r5_vs_r0.json" },
-        "r5_vs_r1": { key: "r5_vs_r1", p1: 5, p2: 1, p1Id: "amazon",   p2Id: "nigo",     file: "matrix_r5_vs_r1.json" },
-        "r5_vs_r2": { key: "r5_vs_r2", p1: 5, p2: 2, p1Id: "amazon",   p2Id: "v3",       file: "matrix_r5_vs_r2.json" },
-        "r5_vs_r3": { key: "r5_vs_r3", p1: 5, p2: 3, p1Id: "amazon",   p2Id: "riderman", file: "matrix_r5_vs_r3.json" },
-        "r5_vs_r4": { key: "r5_vs_r4", p1: 5, p2: 4, p1Id: "amazon",   p2Id: "x",        file: "matrix_r5_vs_r4.json" },
-        "r5_vs_r5": { key: "r5_vs_r5", p1: 5, p2: 5, p1Id: "amazon",   p2Id: "amazon",   file: "matrix_r5_vs_r5.json" },
-        "r5_vs_r6": { key: "r5_vs_r6", p1: 5, p2: 6, p1Id: "amazon",   p2Id: "stronger", file: "matrix_r5_vs_r6.json" },
-
-        "r6_vs_r0": { key: "r6_vs_r0", p1: 6, p2: 0, p1Id: "stronger", p2Id: "ichigo",   file: "matrix_r6_vs_r0.json" },
-        "r6_vs_r1": { key: "r6_vs_r1", p1: 6, p2: 1, p1Id: "stronger", p2Id: "nigo",     file: "matrix_r6_vs_r1.json" },
-        "r6_vs_r2": { key: "r6_vs_r2", p1: 6, p2: 2, p1Id: "stronger", p2Id: "v3",       file: "matrix_r6_vs_r2.json" },
-        "r6_vs_r3": { key: "r6_vs_r3", p1: 6, p2: 3, p1Id: "stronger", p2Id: "riderman", file: "matrix_r6_vs_r3.json" },
-        "r6_vs_r4": { key: "r6_vs_r4", p1: 6, p2: 4, p1Id: "stronger", p2Id: "x",        file: "matrix_r6_vs_r4.json" },
-        "r6_vs_r5": { key: "r6_vs_r5", p1: 6, p2: 5, p1Id: "stronger", p2Id: "amazon",   file: "matrix_r6_vs_r5.json" },
-        "r6_vs_r6": { key: "r6_vs_r6", p1: 6, p2: 6, p1Id: "stronger", p2Id: "stronger", file: "matrix_r6_vs_r6.json" }
-      });
+      // Build all 81 Matchup Matrices (9 Riders x 9 Riders: r0_vs_r0 .. r8_vs_r8)
+      const manifestMap = {};
+      for (const a of ACTIVE_RIDERS_9) {
+        for (const b of ACTIVE_RIDERS_9) {
+          const key = `r${a.index}_vs_r${b.index}`;
+          manifestMap[key] = Object.freeze({
+            key,
+            p1: a.index,
+            p2: b.index,
+            p1Id: a.id,
+            p2Id: b.id,
+            file: `matrix_${key}.json`
+          });
+        }
+      }
+      const HARDCODED_81_MATRICES = Object.freeze(manifestMap);
 
       function resolveRiderIndex(rider) {
         if (typeof rider === "number" && Number.isInteger(rider)) {
-          return Math.max(0, Math.min(6, rider));
+          return Math.max(0, Math.min(8, rider));
         }
         const s = String(rider || "").trim().toLowerCase();
-        const byId = ACTIVE_RIDERS_7.find(
+        const byId = ACTIVE_RIDERS_9.find(
           r => r.id === s || r.code === s || s.includes(r.id)
         );
         if (byId) return byId.index;
         const m = s.match(/(\d+)/);
-        return m ? Math.max(0, Math.min(6, Number(m[1]))) : 0;
+        return m ? Math.max(0, Math.min(8, Number(m[1]))) : 0;
       }
 
       function getEntry(riderA, riderB) {
         const a = resolveRiderIndex(riderA);
         const b = resolveRiderIndex(riderB);
-        return HARDCODED_49_MATRICES[`r${a}_vs_r${b}`];
+        return HARDCODED_81_MATRICES[`r${a}_vs_r${b}`];
       }
 
       function getGasWebAppUrl() {
         try {
-          return g.GDRIVE_GAS_WEBAPP_URL || localStorage.getItem(GAS_URL_STORAGE_KEY) || "";
+          return (
+            g.GDRIVE_GAS_WEBAPP_URL ||
+            localStorage.getItem(GAS_URL_STORAGE_KEY) ||
+            localStorage.getItem("RIDER_GDRIVE_BRIDGE_URL") ||
+            DEFAULT_GAS_WEBAPP_URL
+          );
         } catch (_) {
-          return g.GDRIVE_GAS_WEBAPP_URL || "";
+          return g.GDRIVE_GAS_WEBAPP_URL || DEFAULT_GAS_WEBAPP_URL;
         }
       }
 
@@ -801,8 +766,12 @@
         const trimmed = String(url || "").trim();
         g.GDRIVE_GAS_WEBAPP_URL = trimmed;
         try {
-          if (trimmed) localStorage.setItem(GAS_URL_STORAGE_KEY, trimmed);
-          else localStorage.removeItem(GAS_URL_STORAGE_KEY);
+          if (trimmed) {
+            localStorage.setItem(GAS_URL_STORAGE_KEY, trimmed);
+            localStorage.setItem("RIDER_GDRIVE_BRIDGE_URL", trimmed);
+          } else {
+            localStorage.removeItem(GAS_URL_STORAGE_KEY);
+          }
         } catch (_) {}
         return trimmed;
       }
@@ -811,11 +780,11 @@
         const entry = getEntry(riderA, riderB);
         const gasUrl = getGasWebAppUrl();
 
-        // 1. Try Google Script Web App (linked to Folder 15P5HeKqLxMYw3ykirJj2HMT726SZnkId)
+        // 1. Try Google Script Web App
         if (gasUrl) {
           try {
             const sep = gasUrl.includes("?") ? "&" : "?";
-            const url = `${gasUrl}${sep}action=load&folderId=${encodeURIComponent(GDRIVE_FOLDER_ID)}&key=${encodeURIComponent(entry.key)}&file=${encodeURIComponent(entry.file)}`;
+            const url = `${gasUrl}${sep}action=load&folderId=${encodeURIComponent(GDRIVE_FOLDER_ID)}&key=${encodeURIComponent(entry.key)}&fileName=${encodeURIComponent(entry.file)}&file=${encodeURIComponent(entry.file)}`;
             const res = await fetch(url, { method: "GET", cache: "no-store" });
             if (res.ok) {
               const json = await res.json();
@@ -840,8 +809,7 @@
                 .loadMatrixFromDriveFolder(GDRIVE_FOLDER_ID, entry.file);
             });
             if (gasData) {
-              const parsed = typeof gasData === "string" ? JSON.parse(gasData) : gasData;
-              return parsed;
+              return typeof gasData === "string" ? JSON.parse(gasData) : gasData;
             }
           } catch (_) {}
         }
@@ -852,13 +820,16 @@
           if (cached) return JSON.parse(cached);
         } catch (_) {}
 
-        // 4. Fallback to static local repository path
-        try {
-          const localRes = await fetch(`models/matrices_49/${entry.file}`, { cache: "no-store" });
-          if (localRes.ok) {
-            return await localRes.json();
-          }
-        } catch (_) {}
+        // 4. Fallback to static local repository paths
+        const staticDirs = ["data/matrices", "data/matrix", "models/matrices_49"];
+        for (const dir of staticDirs) {
+          try {
+            const localRes = await fetch(`${dir}/${entry.file}`, { cache: "no-store" });
+            if (localRes.ok) {
+              return await localRes.json();
+            }
+          } catch (_) {}
+        }
 
         return null;
       }
@@ -890,6 +861,7 @@
                 folderId: GDRIVE_FOLDER_ID,
                 key: entry.key,
                 fileName: entry.file,
+                matrixData: enriched,
                 payload: enriched
               })
             });
@@ -911,12 +883,16 @@
         return enriched;
       }
 
-      g.MATCHUP_49_MANIFEST = HARDCODED_49_MATRICES;
-      g.ACTIVE_RIDERS_7 = ACTIVE_RIDERS_7;
+      g.MATCHUP_81_MANIFEST = HARDCODED_81_MATRICES;
+      g.MATCHUP_49_MANIFEST = HARDCODED_81_MATRICES; // backwards-compatible alias
+      g.ACTIVE_RIDERS_9 = ACTIVE_RIDERS_9;
+      g.ACTIVE_RIDERS_7 = ACTIVE_RIDERS_9;           // backwards-compatible alias
       g.MatrixStorage = {
         GDRIVE_FOLDER_ID,
-        HARDCODED_49_MATRICES,
-        ACTIVE_RIDERS_7,
+        HARDCODED_81_MATRICES,
+        HARDCODED_49_MATRICES: HARDCODED_81_MATRICES,
+        ACTIVE_RIDERS_9,
+        ACTIVE_RIDERS_7: ACTIVE_RIDERS_9,
         resolveRiderIndex,
         getEntry,
         getGasWebAppUrl,
@@ -941,7 +917,7 @@
   <script src="js/soul_sim.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/soul_agent.js?v=v5-state256-action17-charge1-reset1"></script>
 
-  <!-- Activate Game Execution Mode (3-Move Foresight Live Search ON) & 49-Matrix Pool -->
+  <!-- Activate Game Execution Mode (3-Move Foresight Live Search ON) & 81-Matrix Pool -->
   <script>
     (function (g) {
       "use strict";
@@ -951,14 +927,14 @@
       if (g.SoulNN?.MatchupMatrixPool) {
         g.MatchupPool = new g.SoulNN.MatchupMatrixPool({
           sizes: g.SoulNN.COMPACT_MATCHUP_SIZES,
-          numRiders: 7,
+          numRiders: 9,
           folderId: "15P5HeKqLxMYw3ykirJj2HMT726SZnkId"
         });
       }
     })(globalThis);
   </script>
 
-  <!-- Dispatcher and live CPU service -->
+<!-- Dispatcher and live CPU service -->
   <script src="js/ai.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/cpu_controller.js?v=v5-state256-action17-charge1-reset1"
           onload="KFBoot.tick('CALIBRATING OPPONENTS…', 'Configuring CPU difficulty tiers…')"></script>
