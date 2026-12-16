@@ -1,20 +1,20 @@
 /* js/match_manager.js
- * Live input and search-controller adapter.
- * Build: v5-state256-action17
+- Live input and search-controller adapter.
+- Build: v5-state256-action17
  *
- * Playback interface: live-ui-2
+- Playback interface: live-ui-2
  *
- * CPU policy:
- *   EASY (Tree-hopper) / BALANCED (Cricket) / DEFENSIVE (Beetle) /
- *   MASTER (Bullet Ant) / SOUL -> pure Foresee search.
- *   RIDER -> Foresee search with an exact-matchup ACTIVE model.
- *   RIDER without a model -> explicit pure SOUL fallback.
+- CPU policy:
+-   EASY (Tree-hopper) / BALANCED (Cricket) / DEFENSIVE (Beetle) /
+-   MASTER (Bullet Ant) / SOUL -> pure Foresee search.
+-   RIDER -> Foresee search with an exact-matchup ACTIVE model.
+-   RIDER without a model -> explicit pure SOUL fallback.
  *
- * Dynamic Real-Time CPU Re-Evaluation:
- *   - Runs initial findmove(empty) at round start.
- *   - Observes opponent direction changes / lock-ins during the 8s window
- *     and re-evaluates after CPU_REACTION_MS (250ms), accounting for remaining
- *     time, accumulated charge, and active Rider charge-speed buffs/debuffs.
+- Dynamic Real-Time CPU Re-Evaluation:
+-   - Runs initial findmove(empty) at turn start.
+-   - Observes opponent direction changes / lock-ins during the 8s window
+-     and re-evaluates after CPU_REACTION_MS (250ms), accounting for remaining
+-     time, accumulated charge, and active Rider charge-speed buffs/debuffs.
  */
 (function (g) {
   "use strict";
@@ -56,10 +56,6 @@
     mcts: "rider"
   });
 
-  /*
-   * The supplied v5 SoulEnv keeps STEP and limit() private.
-   * These mirror that file's timing rules.
-   */
   const STEP_MS = 50;
 
   function roundLimitMs() {
@@ -113,10 +109,6 @@
     }
 
     throw new Error("Unsupported CPU difficulty: " + raw);
-  }
-
-  function riderSlot(gs, slot) {
-    return isCPU(gs, slot) && difficultyFor(gs, slot) === "rider";
   }
 
   function clearButtons() {
@@ -201,7 +193,6 @@
   }
 
   function cloneCheckpoint(checkpoint) {
-    // Checkpoints contain JSON-compatible data.
     return checkpoint
       ? JSON.parse(JSON.stringify(checkpoint))
       : null;
@@ -262,7 +253,6 @@
         );
 
         if (!checkpoint) {
-          // Deliberate no-model snapshot for this match.
           record.models[slot] = null;
           continue;
         }
@@ -287,7 +277,6 @@
 
     frozenModels.set(gs, record);
 
-    // Permit a retry if loading failed before a snapshot was established.
     record.promise.catch(() => {
       if (frozenModels.get(gs) === record) {
         frozenModels.delete(gs);
@@ -317,25 +306,20 @@
     }
   }
 
+  function updateTurnHeader(gs) {
+    const turnEl = byId("turn-display");
+    if (turnEl && gs?.core) {
+      turnEl.textContent = "TURN " + gs.core.round;
+    }
+  }
+
   function banner(gs) {
+    updateTurnHeader(gs);
+
     const lines = [
-      "ROUND " + gs.core.round,
+      "TURN " + gs.core.round,
       "Tap direction, then an action."
     ];
-
-    const record = frozenModels.get(gs);
-
-    for (const slot of SLOTS) {
-      if (!riderSlot(gs, slot)) continue;
-
-      lines.push(
-        slot.toUpperCase() + (
-          record?.models[slot]
-            ? ": RIDER — frozen exact-matchup ACTIVE model"
-            : ": RIDER — pure SOUL fallback; no ACTIVE model"
-        )
-      );
-    }
 
     g.UI.showBattleBanner(lines.join("\n"));
   }
@@ -352,6 +336,8 @@
   function paint(gs) {
     const env = gs.soulEnv;
     if (!env) return;
+
+    updateTurnHeader(gs);
 
     const timer = byId("turn-timer");
 
@@ -496,8 +482,8 @@
   }
 
   /*
-   * Launches an asynchronous mid-round findmove() search when the opponent
-   * presses/switches a direction or locks in their move.
+- Launches an asynchronous mid-turn findmove() search when the opponent
+- presses/switches a direction or locks in their move.
    */
   async function triggerDynamicReplan(gs, token, models, slot) {
     const ctrl = gs?.aiControllers?.[slot];
@@ -676,9 +662,9 @@
   }
 
   /*
-   * Per-step real-time CPU controller driven by SoulEnv's 50ms charging clock.
-   * Emits standard direction ("W","A","S","D") and lock ("I","J","K","L","IDLE")
-   * keys so switching or preserving charge follows SoulEnv's exact rules.
+- Per-step real-time CPU controller driven by SoulEnv's 50ms charging clock.
+- Emits standard direction ("W","A","S","D") and lock ("I","J","K","L","IDLE")
+- keys so switching or preserving charge follows SoulEnv's exact rules.
    */
   function stepDynamicCPU(gs, token, models, env, slot) {
     const cell = env.cells[slot];
@@ -728,7 +714,7 @@
       void triggerDynamicReplan(gs, token, models, slot);
     }
 
-    // 3. Respect initial CPU reaction time (250ms) at round start
+    // 3. Respect initial CPU reaction time (250ms) at turn start
     if (env.t < ctrl.readyAtMs) {
       return [];
     }
@@ -872,7 +858,6 @@
   }
 
   function tick(gs, token, now) {
-    // A stale callback must not clear a newer round's frame handle.
     if (!owns(gs, token) || gs.roundPhase !== "INPUT") return;
 
     frame = null;
@@ -893,7 +878,6 @@
         ) {
           const inputs = { p1: [], p2: [] };
 
-          // Both CPU decisions are collected before either is applied.
           for (const slot of SLOTS) {
             if (env.cells[slot].locked) continue;
 
@@ -913,7 +897,6 @@
           const remaining = [];
 
           for (const event of gs.soulQueue) {
-            // Drop extra input queued after an action was locked.
             if (env.cells[event.slot].locked) continue;
 
             if (event.at <= env.t) {
@@ -936,8 +919,6 @@
               );
             }
 
-            // Additional same-tick inputs after a successful lock
-            // are harmless; do not report them as low-CHI failures.
             if (!env.cells[failure.slot].locked) {
               g.UI.showDamagePopup(
                 failure.slot + "-box",
@@ -989,8 +970,9 @@
         throw new Error("AIService.plan is missing.");
       }
 
+      updateTurnHeader(gs);
       g.UI.showActionBanner("");
-      g.UI.showBattleBanner("PREPARING CONTROLLERS…");
+      g.UI.showBattleBanner("GET READY…");
 
       const models = await freezeMatchModels(gs);
       if (!owns(gs, token)) return;
@@ -1004,7 +986,6 @@
       gs.aiPlans = {};
       gs.aiDebug = {};
 
-      // History is plain combat action data.
       const history = JSON.parse(JSON.stringify(gs.history || []));
       const previous = history.length
         ? history[history.length - 1]
@@ -1023,6 +1004,7 @@
       }
 
       g.GameView.paint();
+      paint(gs);
 
       const before = C.copyState(gs.core);
 
@@ -1043,7 +1025,6 @@
             strategy: "Forced faint recovery"
           };
 
-          // E.create() already locked this fighter to DO_NOTHING.
           return;
         }
 
@@ -1157,6 +1138,16 @@
       }));
 
       if (!owns(gs, token)) return;
+
+      // Play pre-match slogan ("LET THE SPAR BEGIN!" -> "FIGHT!") before Turn 1 starts
+      if (Number(before.round) === 1 && typeof g.KFMatchIntro?.playBattleSlogan === "function") {
+        await g.KFMatchIntro.playBattleSlogan();
+        if (!owns(gs, token)) return;
+      }
+
+      if (typeof g.KFMatchIntro?.resetTurnTimerAlerts === "function") {
+        g.KFMatchIntro.resetTurnTimerAlerts();
+      }
 
       gs.roundCounter = gs.core.round;
       gs.roundPhase = "INPUT";
@@ -1300,9 +1291,7 @@
 
           try {
             element.setPointerCapture(event.pointerId);
-          } catch (_) {
-            // Pointer capture may be unavailable after cancellation.
-          }
+          } catch (_) {}
         });
 
         for (const name of [
@@ -1318,8 +1307,6 @@
         element.addEventListener("click", event => {
           event.preventDefault();
 
-          // Keyboard/accessibility activation.
-          // Pointer activation was already handled on pointerdown.
           if (event.detail === 0) {
             queueInput(slot, key);
           }
