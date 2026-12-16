@@ -1,17 +1,17 @@
 /* js/combat_engine.js
- * Sequential combat playback, including periodic status events.
+- Sequential combat playback, including periodic status events.
  *
- * Compatibility: live-ui-2
- * Patch: complete-status-playback-3-hit-reaction-fix-i18n
+- Compatibility: live-ui-2
+- Patch: complete-status-playback-3-hit-reaction-fix-i18n-turn50-draw
  *
- * CombatCore.resolve() remains the sole combat authority.
- * This file never calculates damage, recovery or status duration.
+- CombatCore.resolve() remains the sole combat authority.
+- This file never calculates damage, recovery or status duration.
  */
 (function (g) {
   "use strict";
 
   const VERSION = "live-ui-2";
-  const PATCH = "complete-status-playback-3-hit-reaction-fix-i18n";
+  const PATCH = "complete-status-playback-3-hit-reaction-fix-i18n-turn50-draw";
 
   const SLOTS = ["p1", "p2"];
   const C = g.CombatCore;
@@ -89,7 +89,7 @@
     }
   });
 
-function getLang() {
+  function getLang() {
     const lang = String(
       g.gameLang ||
       g.GAME_LANG ||
@@ -854,7 +854,32 @@ function getLang() {
 
       if (!context.current()) return false;
 
+      // Force a DRAW at the end of Turn 50 if neither fighter has been KO'd
+      const completedTurn = Math.max(
+        Number(before.round) || 1,
+        (Number(result.state.round) || 1) - 1
+      );
+      if (!result.state.winner && completedTurn >= 50) {
+        result.state.winner = "draw";
+        gs.core.winner = "draw";
+      }
+
       if (gs.core.winner) {
+        if (gs.core.winner === "draw") {
+          if (gs?.matchConfig?.mode === "survivor" && g.SurvivorMode?.handleMatchFinished) {
+            if (g.KFMatchIntro?.showDrawAnnouncement) {
+              await g.KFMatchIntro.showDrawAnnouncement();
+            }
+            g.SurvivorMode.handleMatchFinished(gs, "draw");
+            return true;
+          }
+
+          if (g.KFMatchIntro?.handleVsDrawReturn) {
+            await g.KFMatchIntro.handleVsDrawReturn();
+            return true;
+          }
+        }
+
         g.GameView.finish(gs.core.winner);
         return true;
       }
