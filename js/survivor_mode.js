@@ -1,7 +1,8 @@
 /* js/survivor_mode.js
- * Main Mode Menu (VS Mode / Survivor Mode) & Survivor Gauntlet Engine
- * Trilingual (EN / JA / ZH), 70% lost-LP recovery per win, non-mirror gauntlet,
- * P1 match score prompt, final Congratulations screen -> Credits.
+- Main Mode Menu (VS Mode / Survivor Mode) & Survivor Gauntlet Engine
+- Trilingual (EN / JA / ZH), 70% lost-LP recovery per win, non-mirror gauntlet,
+- P1 match score prompt, global Top 100 Scoreboard sign-in on win OR loss,
+- final Congratulations screen -> Credits.
  */
 (function (g) {
   "use strict";
@@ -117,6 +118,9 @@
       survivorDesc: "Pick 1 Rider and battle every other Rider one by one! Regain 70% of lost LP after each victory.",
       howtoBtn: "? HOW TO PLAY",
       creditsBtn: "★ CREDITS",
+      scoreboardBtn: "🏆 TOP 100",
+      signScoreBtn: "✍ SIGN SCOREBOARD",
+      viewBoardBtn: "🏆 VIEW TOP 100",
       backToMenu: "← MENU",
       backBtn: "← BACK",
       confirmP1Btn: "CONFIRM P1 →",
@@ -187,6 +191,9 @@
       survivorDesc: "選んだ1人のライダーで他の全ライダーを連続撃破！勝利ごとに失ったLPの70%を回復します。",
       howtoBtn: "? 遊び方",
       creditsBtn: "★ クレジット",
+      scoreboardBtn: "🏆 ランキング",
+      signScoreBtn: "✍ スコア登録",
+      viewBoardBtn: "🏆 TOP 100を見る",
       backToMenu: "← メニュー",
       backBtn: "← 戻る",
       confirmP1Btn: "P1 決定 →",
@@ -257,6 +264,9 @@
       survivorDesc: "挑選 1 名騎士作為 P1，逐一挑戰所有其他騎士！每場獲勝後恢復已損失 LP 的 70%。",
       howtoBtn: "? 遊戲說明",
       creditsBtn: "★ 製作名單",
+      scoreboardBtn: "🏆 排行榜",
+      signScoreBtn: "✍ 登錄排行榜",
+      viewBoardBtn: "🏆 查看 TOP 100",
       backToMenu: "← 主選單",
       backBtn: "← 返回",
       confirmP1Btn: "確認 P1 →",
@@ -331,7 +341,8 @@
     results: [],
     overlayMode: null, // "victory" | "congrats" | "gameover"
     canAdvanceOverlay: false,
-    pendingNextLp: 0
+    pendingNextLp: 0,
+    scoreSubmitted: false
   };
 
   function lang() {
@@ -431,6 +442,31 @@
     }
     state.overlayMode = null;
     state.canAdvanceOverlay = false;
+  }
+
+  function openRunScoreSubmit(isVictory, triggerBtn = null) {
+    if (!g.KFScoreboard) return;
+
+    if (state.scoreSubmitted) {
+      g.KFScoreboard.openBoard(state.difficulty);
+      return;
+    }
+
+    g.KFScoreboard.openSubmitModal({
+      difficulty: state.difficulty,
+      rider: state.p1Rider?.id || "ichigo",
+      defeated: state.results.length,
+      score: Math.round(Number(state.totalScore) || 0),
+      isVictory: Boolean(isVictory),
+      onSubmitted: () => {
+        state.scoreSubmitted = true;
+        const btn = triggerBtn || document.getElementById("kf-surv-sign-btn");
+        if (btn) {
+          btn.textContent = dict().viewBoardBtn;
+          btn.classList.remove("is-gold");
+        }
+      }
+    });
   }
 
   function installStyles() {
@@ -604,6 +640,17 @@
         border-color: #00f0ff;
         color: #00f0ff;
         background: rgba(0, 240, 255, 0.1);
+      }
+
+      .kf-menu-pill-btn.is-gold-pill {
+        border-color: rgba(255, 209, 102, 0.65);
+        color: #ffd166;
+      }
+
+      .kf-menu-pill-btn.is-gold-pill:hover {
+        border-color: #ffd166;
+        background: rgba(255, 209, 102, 0.18);
+        color: #ffe58f;
       }
 
       .kf-menu-pill-btn.is-lang-active {
@@ -1189,6 +1236,7 @@
           <button type="button" class="kf-menu-pill-btn ${curLang === "en" ? "is-lang-active" : ""}" data-kf-lang="en">ENGLISH</button>
           <button type="button" class="kf-menu-pill-btn ${curLang === "ja" ? "is-lang-active" : ""}" data-kf-lang="ja">日本語</button>
           <button type="button" class="kf-menu-pill-btn ${curLang === "zh" ? "is-lang-active" : ""}" data-kf-lang="zh">中文</button>
+          <button type="button" class="kf-menu-pill-btn is-gold-pill" id="kf-menu-scoreboard-btn">${escapeHtml(d.scoreboardBtn)}</button>
           <button type="button" class="kf-menu-pill-btn" id="kf-menu-howto-btn">${escapeHtml(d.howtoBtn)}</button>
           <button type="button" class="kf-menu-pill-btn" id="kf-menu-credits-btn">${escapeHtml(d.creditsBtn)}</button>
         </div>
@@ -1208,6 +1256,13 @@
         }
       };
     });
+
+    const sbBtn = container.querySelector("#kf-menu-scoreboard-btn");
+    if (sbBtn) {
+      sbBtn.onclick = () => {
+        if (g.KFScoreboard) g.KFScoreboard.openBoard(state.difficulty);
+      };
+    }
 
     const howtoBtn = container.querySelector("#kf-menu-howto-btn");
     if (howtoBtn) {
@@ -1288,6 +1343,7 @@
 
         <div class="kf-surv-actions">
           <button type="button" class="kf-surv-btn" id="kf-surv-menu-btn">${escapeHtml(d.backToMenu)}</button>
+          <button type="button" class="kf-surv-btn" id="kf-surv-top100-btn">${escapeHtml(d.scoreboardBtn)}</button>
           <button type="button" class="kf-surv-btn is-primary" id="kf-surv-confirm-p1">${escapeHtml(d.confirmP1Btn)}</button>
         </div>
       </div>
@@ -1316,6 +1372,9 @@
       };
     });
     container.querySelector("#kf-surv-menu-btn").onclick = () => showModeMenu();
+    container.querySelector("#kf-surv-top100-btn").onclick = () => {
+      if (g.KFScoreboard) g.KFScoreboard.openBoard(state.difficulty);
+    };
     container.querySelector("#kf-surv-confirm-p1").onclick = () => {
       state.p1Rider = p1;
       state.opponents = buildOpponentSequence(p1);
@@ -1402,6 +1461,7 @@
     state.currentLp = Math.max(1, Number(state.p1Rider.maxLp) || 3000);
     state.totalScore = 0;
     state.results = [];
+    state.scoreSubmitted = false;
     state.view = "battle";
 
     startCurrentMatch();
@@ -1417,6 +1477,7 @@
     if (typeof g.closeCreditsModal === "function") g.closeCreditsModal();
     if (typeof g.closeHowToPlayModal === "function") g.closeHowToPlayModal();
     if (typeof g.closeMovelistModal === "function") g.closeMovelistModal();
+    if (g.KFScoreboard) g.KFScoreboard.close();
     if (typeof g.unlockMobileVideos === "function") g.unlockMobileVideos();
 
     if (typeof g.stopSelectionBGM === "function") g.stopSelectionBGM();
@@ -1660,7 +1721,7 @@
 
     state.overlayMode = "congrats";
     overlay.innerHTML = `
-      <div class="kf-surv-modal is-congrats" id="kf-surv-congrats-card" style="cursor:pointer;">
+      <div class="kf-surv-modal is-congrats" id="kf-surv-congrats-card">
         <h2 class="kf-surv-modal-title">${escapeHtml(d.congratsTitle)}</h2>
         <p class="kf-surv-modal-sub">${escapeHtml(d.congratsSub)}</p>
 
@@ -1697,7 +1758,10 @@
         </div>
 
         <div class="kf-surv-actions">
-          <button type="button" class="kf-surv-btn is-gold" id="kf-surv-credits-btn">${escapeHtml(d.clickForCredits)}</button>
+          <button type="button" class="kf-surv-btn ${state.scoreSubmitted ? "" : "is-gold"}" id="kf-surv-sign-btn">
+            ${escapeHtml(state.scoreSubmitted ? d.viewBoardBtn : d.signScoreBtn)}
+          </button>
+          <button type="button" class="kf-surv-btn is-primary" id="kf-surv-credits-btn">${escapeHtml(d.clickForCredits)}</button>
         </div>
       </div>
     `;
@@ -1705,22 +1769,38 @@
     overlay.hidden = false;
     overlay.style.display = "flex";
 
-    const goCredits = e => {
-      if (e) {
-        e.preventDefault();
+    const signBtn = overlay.querySelector("#kf-surv-sign-btn");
+    if (signBtn) {
+      signBtn.onclick = e => {
         e.stopPropagation();
-      }
-      finishCongratsToCredits();
-    };
+        openRunScoreSubmit(true, signBtn);
+      };
+    }
 
-    const card = overlay.querySelector("#kf-surv-congrats-card");
     const btn = overlay.querySelector("#kf-surv-credits-btn");
-    if (btn) btn.onclick = goCredits;
-    if (card) card.onclick = goCredits;
+    if (btn) {
+      btn.onclick = e => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        finishCongratsToCredits();
+      };
+    }
+
+    // Automatically invite winner to sign the scoreboard
+    if (!state.scoreSubmitted && g.KFScoreboard) {
+      setTimeout(() => {
+        if (state.overlayMode === "congrats" && !state.scoreSubmitted && !g.KFScoreboard.isOpen?.()) {
+          openRunScoreSubmit(true, signBtn);
+        }
+      }, 450);
+    }
   }
 
   function finishCongratsToCredits() {
     if (state.overlayMode !== "congrats") return;
+    if (g.KFScoreboard) g.KFScoreboard.close();
     state.active = false;
     if (g.MatchManager) g.MatchManager.stop();
     if (g.gameState) g.gameState.roundPhase = "IDLE";
@@ -1769,6 +1849,9 @@
         </div>
 
         <div class="kf-surv-actions">
+          <button type="button" class="kf-surv-btn ${state.scoreSubmitted ? "" : "is-gold"}" id="kf-surv-sign-btn">
+            ${escapeHtml(state.scoreSubmitted ? d.viewBoardBtn : d.signScoreBtn)}
+          </button>
           <button type="button" class="kf-surv-btn is-primary" id="kf-surv-retry-btn">${escapeHtml(d.retryBtn)}</button>
           <button type="button" class="kf-surv-btn" id="kf-surv-home-btn">${escapeHtml(d.menuBtn)}</button>
         </div>
@@ -1779,6 +1862,7 @@
     overlay.style.display = "flex";
 
     const cleanupBattle = () => {
+      if (g.KFScoreboard) g.KFScoreboard.close();
       state.active = false;
       if (g.MatchManager) g.MatchManager.stop();
       if (g.gameState) g.gameState.roundPhase = "IDLE";
@@ -1792,6 +1876,11 @@
       if (g.playSelectionBGM) g.playSelectionBGM();
     };
 
+    const signBtn = overlay.querySelector("#kf-surv-sign-btn");
+    if (signBtn) {
+      signBtn.onclick = () => openRunScoreSubmit(false, signBtn);
+    }
+
     overlay.querySelector("#kf-surv-retry-btn").onclick = () => {
       cleanupBattle();
       openSurvivorSelect();
@@ -1800,6 +1889,15 @@
       cleanupBattle();
       showModeMenu();
     };
+
+    // Invite player to sign the scoreboard even on defeat / draw
+    if (!state.scoreSubmitted && g.KFScoreboard) {
+      setTimeout(() => {
+        if (state.overlayMode === "gameover" && !state.scoreSubmitted && !g.KFScoreboard.isOpen?.()) {
+          openRunScoreSubmit(false, signBtn);
+        }
+      }, 450);
+    }
   }
 
   function showModeMenu() {
@@ -1844,8 +1942,24 @@
     return Boolean(state.active);
   }
 
-  // Keyboard convenience for Survivor post-match overlay (Enter / Space)
+  // Keyboard convenience for Survivor post-match overlay & L shortcut for Scoreboard
   document.addEventListener("keydown", e => {
+    const tag = String(e.target?.tagName || "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (g.KFScoreboard?.isOpen?.()) return;
+
+    // Press L on menu / pick / preview / run-end overlay to view Top 100
+    if (
+      (e.key === "l" || e.key === "L") &&
+      !e.ctrlKey && !e.metaKey && !e.altKey &&
+      ["menu", "pick", "preview", "overlay"].includes(state.view) &&
+      g.KFScoreboard
+    ) {
+      e.preventDefault();
+      g.KFScoreboard.openBoard(state.difficulty);
+      return;
+    }
+
     if (!state.canAdvanceOverlay || !state.overlayMode) return;
     if (e.key !== "Enter" && e.key !== " ") return;
     if (state.overlayMode === "victory") {
