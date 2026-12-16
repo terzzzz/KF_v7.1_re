@@ -1,7 +1,7 @@
 /* js/survivor_mode.js
 - Main Mode Menu (VS Mode / Survivor Mode) & Survivor Gauntlet Engine
 - Trilingual (EN / JA / ZH), 70% lost-LP recovery per win, non-mirror gauntlet,
-- P1 match score prompt, global Top 100 Scoreboard sign-in on win OR loss,
+- P1 match score prompt, global Top 100 Scoreboard sign-in on win, loss, or draw,
 - final Congratulations screen -> Credits.
  */
 (function (g) {
@@ -14,10 +14,12 @@
     "riderman",
     "x",
     "amazon",
-    "stronger"
+    "stronger",
+    "skyrider",
+    "super_1"
   ]);
 
-  // Temporarily disabled in live game while videos are still in progress.
+  // Temporarily hidden from live roster until unlocked for release.
   const DISABLED_LIVE_RIDER_IDS = new Set([
     "skyrider",
     "super_1"
@@ -111,11 +113,11 @@
       menuTitle: "KAMEN FIGHT",
       menuSubtitle: "SELECT GAME MODE",
       vsTitle: "VS MODE",
-      vsBadge: "1V1 BATTLE",
+      vsBadge: "1V1 BOUT",
       vsDesc: "Classic single match. Choose both P1 & P2 riders, Human or CPU, and any difficulty tier.",
       survivorTitle: "SURVIVOR MODE",
       survivorBadge: "GAUNTLET",
-      survivorDesc: "Pick 1 Rider and battle every other Rider one by one! Regain 70% of lost LP after each victory.",
+      survivorDesc: "Pick 1 Rider and face every other Rider one by one! Regain 70% of lost LP after each victory.",
       howtoBtn: "? HOW TO PLAY",
       creditsBtn: "★ CREDITS",
       scoreboardBtn: "🏆 TOP 100",
@@ -131,11 +133,10 @@
       survivorPreviewTitle: "SURVIVOR GAUNTLET — CHALLENGER SEQUENCE",
       p1Label: "PLAYER 1 (CHALLENGER)",
       diffLabel: "CPU DIFFICULTY:",
-      diffNoteRider: "Note: Riders without a trained RIDER matrix will fight at BULLET ANT tier.",
       rulesTitle: "SURVIVOR RULES",
       rule1: "No mirror matches — face every other Rider one by one.",
-      rule2: "Win a match to regain 70% of your lost LP for the next fight.",
-      rule3: "P1 Battle Score accumulates across every victory.",
+      rule2: "Win a match to regain 70% of your lost LP for the next bout.",
+      rule3: "P1 Match Score accumulates across every victory.",
       rule4: "Defeat the final Rider to claim victory and unlock Credits!",
       quickSelectTitle: "QUICK SELECT PLAYER 1",
       sequenceTitle: (n) => `OPPONENT SEQUENCE (${n} MATCHES)`,
@@ -184,11 +185,11 @@
       menuTitle: "KAMEN FIGHT",
       menuSubtitle: "ゲームモードを選択",
       vsTitle: "VS モード",
-      vsBadge: "1対1対戦",
-      vsDesc: "従来のシングルバトル。P1・P2のライダーや難易度・CPU設定を自由に選んで対戦します。",
+      vsBadge: "1対1試合",
+      vsDesc: "従来のシングルマッチ。P1・P2のライダーや難易度・CPU設定を自由に選んで手合わせします。",
       survivorTitle: "サバイバーモード",
       survivorBadge: "連続勝ち抜き",
-      survivorDesc: "選んだ1人のライダーで他の全ライダーを連続撃破！勝利ごとに失ったLPの70%を回復します。",
+      survivorDesc: "選んだ1人のライダーで他の全ライダーと連続手合わせ！勝利ごとに失ったLPの70%を回復します。",
       howtoBtn: "? 遊び方",
       creditsBtn: "★ クレジット",
       scoreboardBtn: "🏆 ランキング",
@@ -204,12 +205,11 @@
       survivorPreviewTitle: "サバイバー対戦順プレビュー",
       p1Label: "プレイヤー 1（挑戦者）",
       diffLabel: "CPU難易度:",
-      diffNoteRider: "※ ライダーAI未解放の相手はパラポネラ難易度で参戦します。",
       rulesTitle: "サバイバールール",
       rule1: "同キャラ戦（ミラー）なし ― 他の全ライダーと1対1で連戦。",
       rule2: "勝利するたびに、失ったLPの70%を回復して次戦へ。",
-      rule3: "P1のバトルスコアが全試合を通じて加算されます。",
-      rule4: "最後のライダーを撃破して全制覇＆クレジットを解放！",
+      rule3: "P1のスコアが全試合を通じて加算されます。",
+      rule4: "最後のライダーに勝利して全制覇＆クレジットを解放！",
       quickSelectTitle: "クイック選択 — プレイヤー1",
       sequenceTitle: (n) => `対戦予定ライダー（全${n}戦）`,
       matchTag: (i, n) => (i === n ? `最終戦 (${i}/${n})` : `第${i}戦 / ${n}`),
@@ -223,14 +223,14 @@
       nextChallenger: "次の対戦相手",
       nextMatchBtn: "次の試合へ →",
       congratsTitle: "CONGRATULATIONS!",
-      congratsSub: "全ライダー撃破 — サバイバー完全制覇！",
+      congratsSub: "全ライダー制覇 — サバイバーチャンピオン！",
       finalTotalScore: "最終トータルスコア",
       matchHistoryTitle: "戦績一覧",
       clickForCredits: "★ クリックしてクレジットを表示 ★",
       gameOverTitle: "SURVIVOR OVER",
-      defeatedAt: (i, n) => `第${i}戦 / ${n} で敗退`,
+      defeatedAt: (i, n) => `第${i}戦 / ${n} で終了`,
       drawAt: (i, n) => `第${i}戦 / ${n} 引き分け終了`,
-      matchesClearedCount: (c, n) => `撃破数: ${c} / ${n}`,
+      matchesClearedCount: (c, n) => `勝ち抜き数: ${c} / ${n}`,
       retryBtn: "もう一度挑戦",
       menuBtn: "メインメニュー",
       scoreRows: {
@@ -256,12 +256,12 @@
     zh: {
       menuTitle: "KAMEN FIGHT",
       menuSubtitle: "選擇遊戲模式",
-      vsTitle: "VS 對戰模式",
-      vsBadge: "1V1 單場對戰",
-      vsDesc: "經典單場對戰。自由選擇 P1 與 P2 騎士、玩家/CPU 控制與各種難度等級。",
+      vsTitle: "VS 切磋模式",
+      vsBadge: "1V1 單場對局",
+      vsDesc: "經典單場切磋。自由選擇 P1 與 P2 騎士、玩家/CPU 控制與各種難度等級。",
       survivorTitle: "生存挑戰模式",
       survivorBadge: "車輪連戰",
-      survivorDesc: "挑選 1 名騎士作為 P1，逐一挑戰所有其他騎士！每場獲勝後恢復已損失 LP 的 70%。",
+      survivorDesc: "挑選 1 名騎士作為 P1，逐一與所有其他騎士切磋！每場獲勝後恢復已損失 LP 的 70%。",
       howtoBtn: "? 遊戲說明",
       creditsBtn: "★ 製作名單",
       scoreboardBtn: "🏆 排行榜",
@@ -277,7 +277,6 @@
       survivorPreviewTitle: "生存模式 — 挑戰順序預覽",
       p1Label: "玩家 1（挑戰者）",
       diffLabel: "CPU 難度:",
-      diffNoteRider: "註：尚未開放騎士 AI 的對手將以子彈蟻難度出戰。",
       rulesTitle: "生存模式規則",
       rule1: "絕不出現鏡像對戰 — 逐一迎戰所有其他騎士。",
       rule2: "每場獲勝後，恢復「已損失 LP 的 70%」進入下一戰。",
@@ -296,14 +295,14 @@
       nextChallenger: "下一位對手",
       nextMatchBtn: "前往下一戰 →",
       congratsTitle: "CONGRATULATIONS!",
-      congratsSub: "全數騎士擊破 — 生存模式制霸！",
+      congratsSub: "全數騎士制霸 — 生存模式冠軍！",
       finalTotalScore: "最終總得分",
       matchHistoryTitle: "連戰紀錄",
       clickForCredits: "★ 點擊查看製作名單 ★",
       gameOverTitle: "SURVIVOR OVER",
       defeatedAt: (i, n) => `止步於第 ${i} 戰 / ${n}`,
       drawAt: (i, n) => `第 ${i} 戰 / ${n} 平手結束`,
-      matchesClearedCount: (c, n) => `已擊敗騎士：${c} / ${n}`,
+      matchesClearedCount: (c, n) => `已勝出場次：${c} / ${n}`,
       retryBtn: "重新挑戰",
       menuBtn: "返回主選單",
       scoreRows: {
@@ -456,7 +455,7 @@
       difficulty: state.difficulty,
       rider: state.p1Rider?.id || "ichigo",
       defeated: state.results.length,
-      score: Math.round(Number(state.totalScore) || 0),
+      score: Math.ceil(Number(state.totalScore) || 0),
       isVictory: Boolean(isVictory),
       onSubmitted: () => {
         state.scoreSubmitted = true;
@@ -807,13 +806,6 @@
 
       .kf-surv-diff-badge:hover {
         background: rgba(255, 209, 102, 0.3);
-      }
-
-      .kf-surv-note {
-        font-size: 0.74rem;
-        color: #fbbf24;
-        text-align: center;
-        margin: 0;
       }
 
       .kf-surv-rules {
@@ -1315,7 +1307,6 @@
               <span style="font-size:0.8rem;color:#94a3b8;font-weight:700;">${escapeHtml(d.diffLabel)}</span>
               <button type="button" class="kf-surv-diff-badge" id="kf-surv-diff-btn">${escapeHtml(diffLabel)}</button>
             </div>
-            ${state.difficulty === "rider" ? `<p class="kf-surv-note">${escapeHtml(d.diffNoteRider)}</p>` : ""}
           </div>
 
           <div class="kf-surv-card is-right">
@@ -1467,7 +1458,7 @@
     startCurrentMatch();
   }
 
-  function startCurrentMatch() {
+  async function startCurrentMatch() {
     const opp = state.opponents[state.currentIndex];
     if (!state.p1Rider || !opp) {
       showModeMenu();
@@ -1503,6 +1494,10 @@
       lang: g.gameLang || "en"
     };
 
+    if (g.KFMatchIntro?.runLoadingScreen) {
+      await g.KFMatchIntro.runLoadingScreen(matchConfig);
+    }
+
     if (typeof g.startBattle === "function") {
       g.startBattle(matchConfig);
     }
@@ -1521,7 +1516,7 @@
       });
     }
 
-    // Fallback calculation matching ui.js
+    // Fallback calculation matching combat_core.js
     const self = core?.p1 || gs.p1;
     const foe = core?.p2 || gs.p2;
     const stats = self?.scoreStats || {
@@ -1531,7 +1526,7 @@
       dizzyInflicted: 0
     };
     const outcome = core?.winner === "p1" ? "win" : core?.winner === "draw" ? "draw" : "loss";
-    const maxRounds = Math.max(2, Number(g.COMBAT_RULES?.MAX_ROUNDS) || 40);
+    const maxRounds = Math.max(2, Number(g.COMBAT_RULES?.MAX_ROUNDS) || 50);
     const curRound = Math.max(1, Math.min(maxRounds, Number(core?.round) || 1));
     const damageBaseScore = Math.round(5000 * ((Number(stats.damageDealt) || 0) / Math.max(1, Number(foe?.maxLp) || 3000)));
     const remainingLpScore = Math.round(4000 * Math.max(0, Math.min(1, (Number(self?.lp) || 0) / Math.max(1, Number(self?.maxLp) || 3000))));
@@ -1606,11 +1601,14 @@
 
       const isFinalCleared = state.currentIndex + 1 >= state.opponents.length;
       if (isFinalCleared) {
+        state.totalScore = Math.ceil(Number(state.totalScore) || 0);
         renderCongratsOverlay(p1Score);
       } else {
         renderVictoryOverlay(p1Score, remLp, recoveredLp, nextLp, maxLp);
       }
     } else {
+      // Round up accumulated total score when the Survivor run ends on defeat or draw
+      state.totalScore = Math.ceil(Number(state.totalScore) || 0);
       renderGameOverOverlay(winner, p1Score);
     }
 
@@ -1948,7 +1946,6 @@
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if (g.KFScoreboard?.isOpen?.()) return;
 
-    // Press L on menu / pick / preview / run-end overlay to view Top 100
     if (
       (e.key === "l" || e.key === "L") &&
       !e.ctrlKey && !e.metaKey && !e.altKey &&
