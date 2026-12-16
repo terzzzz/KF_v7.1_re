@@ -1,15 +1,18 @@
 // js/matrix_storage.js
 
+const DEFAULT_BRIDGE_URL =
+  'https://script.google.com/macros/s/AKfycbyTcELYnm4x-nLXhQE36V34cnl_CbWXK_KqM5PouBk7d_-MeDv7kpxwnr9mXeP5zmlb/exec';
+
 export const GDRIVE_CONFIG = {
   folderId: '15P5HeKqLxMYw3ykirJj2HMT726SZnkId',
   folderUrl: 'https://drive.google.com/drive/folders/15P5HeKqLxMYw3ykirJj2HMT726SZnkId?usp=sharing',
-  // Paste your deployed Google Apps Script Web App URL here (or set at runtime via setBridgeUrl):
-  bridgeUrl: localStorage.getItem('https://script.google.com/macros/s/AKfycbyTcELYnm4x-nLXhQE36V34cnl_CbWXK_KqM5PouBk7d_-MeDv7kpxwnr9mXeP5zmlb/exec') || '',
+  // Google Apps Script Web App URL (override at runtime via mountGoogleDrive):
+  bridgeUrl: localStorage.getItem('RIDER_GDRIVE_BRIDGE_URL') || DEFAULT_BRIDGE_URL,
   // Optional Direct Google Drive OAuth Bearer Token:
-  oauthToken: localStorage.getItem('https://script.google.com/macros/s/AKfycbyTcELYnm4x-nLXhQE36V34cnl_CbWXK_KqM5PouBk7d_-MeDv7kpxwnr9mXeP5zmlb/exec') || '',
+  oauthToken: localStorage.getItem('RIDER_GDRIVE_OAUTH_TOKEN') || '',
   // Static GitHub fallback path when copied back to repo in one go:
   githubStaticDir: './data/matrices',
-  numRiders: 7 // 7 vs 7 = 49 matchup files
+  numRiders: 9 // 9 vs 9 = 81 matchup files (r0–r8)
 };
 
 export class MatrixStorageManager {
@@ -21,7 +24,7 @@ export class MatrixStorageManager {
   }
 
   /**
-   * Canonical key & filename for each of the 49 (7 vs 7) matchups.
+   * Canonical key & filename for each of the 81 (9 vs 9) matchups.
    */
   getMatchupKey(riderA, riderB) {
     return `r${riderA}_vs_r${riderB}`;
@@ -59,14 +62,14 @@ export class MatrixStorageManager {
   }
 
   // ===========================================================================
-  // SAVE / EDIT SINGLE MATCHUP MATRIX IN GOOGLE DRIVE (1 of 49)
+  // SAVE / EDIT SINGLE MATCHUP MATRIX IN GOOGLE DRIVE (1 of 81)
   // ===========================================================================
   async saveMatchupMatrix(riderA, riderB, matrixData) {
     const key = this.getMatchupKey(riderA, riderB);
     const fileName = this.getFileName(riderA, riderB);
     this.activeMatrices.set(key, matrixData);
 
-    // 1. Google Apps Script Bridge -> Direct edit inside Folder 15P5HeKqLxMYw3ykirJj2HMT726SZnkId
+    // 1. Google Apps Script Bridge -> Direct edit inside Drive folder
     if (this.config.bridgeUrl) {
       const res = await fetch(this.config.bridgeUrl, {
         method: 'POST',
@@ -83,7 +86,7 @@ export class MatrixStorageManager {
       return { target: 'gdrive_bridge', folderId: this.config.folderId, fileName };
     }
 
-    // 2. Direct Google Drive REST API v3 -> Folder 15P5HeKqLxMYw3ykirJj2HMT726SZnkId
+    // 2. Direct Google Drive REST API v3
     if (this.config.oauthToken) {
       await this._saveViaDriveRestApi(fileName, matrixData);
       return { target: 'gdrive_rest_api', folderId: this.config.folderId, fileName };
@@ -106,9 +109,9 @@ export class MatrixStorageManager {
   }
 
   // ===========================================================================
-  // FLUSH ALL 49 ACTIVE MATRICES TO GOOGLE DRIVE IN ONE BATCH
+  // FLUSH ALL ACTIVE MATRICES (UP TO 81) TO GOOGLE DRIVE IN ONE BATCH
   // ===========================================================================
-  async syncAll49ToGoogleDrive() {
+  async syncAll81ToGoogleDrive() {
     const files = [];
     for (const [key, matrixData] of this.activeMatrices.entries()) {
       files.push({
@@ -141,9 +144,14 @@ export class MatrixStorageManager {
     return { ok: true, count: files.length };
   }
 
+  // Backwards-compatible alias
+  async syncAll49ToGoogleDrive() {
+    return this.syncAll81ToGoogleDrive();
+  }
+
   // ===========================================================================
-  // LOAD SINGLE MATCHUP MATRIX (1 of 49)
-  // Priority: Memory -> Google Drive (15P5HeKqLxMYw3ykirJj2HMT726SZnkId) -> GitHub Static
+  // LOAD SINGLE MATCHUP MATRIX (1 of 81)
+  // Priority: Memory -> Local Folder -> Google Drive -> GitHub Static -> LocalStorage
   // ===========================================================================
   async loadMatchupMatrix(riderA, riderB) {
     const key = this.getMatchupKey(riderA, riderB);
@@ -165,7 +173,7 @@ export class MatrixStorageManager {
       } catch (_) {}
     }
 
-    // 3. Google Drive Folder 15P5HeKqLxMYw3ykirJj2HMT726SZnkId via Bridge
+    // 3. Google Drive Folder via Bridge
     if (this.config.bridgeUrl) {
       try {
         const url = `${this.config.bridgeUrl}?action=load&fileName=${encodeURIComponent(fileName)}`;
@@ -180,7 +188,7 @@ export class MatrixStorageManager {
       } catch (_) {}
     }
 
-    // 4. Google Drive Folder 15P5HeKqLxMYw3ykirJj2HMT726SZnkId via REST API v3
+    // 4. Google Drive Folder via REST API v3
     if (this.config.oauthToken) {
       try {
         const data = await this._loadViaDriveRestApi(fileName);
@@ -213,7 +221,7 @@ export class MatrixStorageManager {
   }
 
   // ===========================================================================
-  // DIRECT GOOGLE DRIVE REST API v3 HELPERS (Folder: 15P5HeKqLxMYw3ykirJj2HMT726SZnkId)
+  // DIRECT GOOGLE DRIVE REST API v3 HELPERS
   // ===========================================================================
   async _resolveDriveFileId(fileName) {
     if (this.driveFileIdCache.has(fileName)) {
