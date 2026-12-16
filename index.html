@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport"
         content="width=device-width, initial-scale=1, viewport-fit=cover">
-  
+
   <title>Kamen Fight</title>
 
   <link rel="stylesheet"
@@ -41,7 +41,7 @@
       transition: width 0.2s;
     }
 
-    /* === Enhanced Loading Interface === */
+    /* === Boot Loading Interface === */
     #loading-screen .loading-content {
       width: min(92vw, 560px);
       padding: 28px 26px 24px;
@@ -379,7 +379,7 @@
               class="action-btn start-glow"
               onclick="validateAndStartMatch()"
               hidden>
-        START GAME
+        START MATCH
       </button>
     </div>
   </section>
@@ -403,7 +403,7 @@
 
   <noscript>This game requires JavaScript.</noscript>
 
-  <!-- Lightweight Boot Progress Controller (Player-Facing Stages Only) -->
+  <!-- Boot Progress Controller (Player-Facing Stages Only) -->
   <script>
     (function (g) {
       "use strict";
@@ -469,6 +469,7 @@
     })(window);
   </script>
 
+  <!-- Selection & Battle DOM Scaffold -->
   <script>
     (function () {
       "use strict";
@@ -667,7 +668,7 @@
         hud("p1") +
         `
           <div class="center-hud">
-            <div id="turn-display" class="round-title">ROUND 1</div>
+            <div id="turn-display" class="round-title">TURN 1</div>
             <div id="turn-timer" class="timer-display">TIME: 8.0s</div>
           </div>
         ` +
@@ -884,9 +885,9 @@
       }
 
       g.MATCHUP_81_MANIFEST = HARDCODED_81_MATRICES;
-      g.MATCHUP_49_MANIFEST = HARDCODED_81_MATRICES; // backwards-compatible alias
+      g.MATCHUP_49_MANIFEST = HARDCODED_81_MATRICES;
       g.ACTIVE_RIDERS_9 = ACTIVE_RIDERS_9;
-      g.ACTIVE_RIDERS_7 = ACTIVE_RIDERS_9;           // backwards-compatible alias
+      g.ACTIVE_RIDERS_7 = ACTIVE_RIDERS_9;
       g.MatrixStorage = {
         GDRIVE_FOLDER_ID,
         HARDCODED_81_MATRICES,
@@ -911,13 +912,13 @@
   <script src="js/foresee_engine.js?v=v5-state256-action17-charge1-reset1"
           onload="KFBoot.tick('LOADING RIDER ROSTER…', 'Preparing Showa Rider profiles and move lists…')"></script>
 
-  <!-- Charging and neural pipeline (silent boot — never shown in UI) -->
+  <!-- Charging and strategy pipeline (silent boot) -->
   <script src="js/charge_env.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/neural_core.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/soul_sim.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/soul_agent.js?v=v5-state256-action17-charge1-reset1"></script>
 
-  <!-- Activate Game Execution Mode (3-Move Foresight Live Search ON) & 81-Matrix Pool -->
+  <!-- Activate Game Execution Mode & 81-Matchup Pool -->
   <script>
     (function (g) {
       "use strict";
@@ -934,13 +935,15 @@
     })(globalThis);
   </script>
 
-<!-- Dispatcher and live CPU service -->
+  <!-- Dispatcher and live CPU service -->
   <script src="js/ai.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/cpu_controller.js?v=v5-state256-action17-charge1-reset1"
           onload="KFBoot.tick('CALIBRATING OPPONENTS…', 'Configuring CPU difficulty tiers…')"></script>
 
-  <!-- Presentation -->
+  <!-- Presentation, Preloader & Pre-Match Intro -->
   <script src="js/audio.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/video_preloader.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/vs_loader.js?v=v5-state256-action17-charge1-reset1"></script>
   <script src="js/media.js?v=v5-state256-action17-charge1-reset1"
           onload="KFBoot.tick('LOADING AUDIO & MEDIA…', 'Preparing battle clips and sound effects…')"></script>
   <script src="js/ui.js?v=v5-state256-action17-charge1-reset1"></script>
@@ -954,9 +957,9 @@
   <script src="js/survivor_mode.js?v=v5-state256-action17-charge1-reset1"
           onload="KFBoot.tick('LOADING GAME MODES…', 'Setting up VS Mode, Survivor Gauntlet & Top 100…')"></script>
   <script src="js/game.js?v=v5-state256-action17-charge1-reset1"
-          onload="KFBoot.tick('FINALIZING ARENA…', 'Almost ready to fight…')"></script>
+          onload="KFBoot.tick('FINALIZING ARENA…', 'Almost ready to spar…')"></script>
 
-  <!-- Tests are available but do not run automatically (silent boot) -->
+  <!-- Optional diagnostics (not run automatically) -->
   <script src="js/soul_pipeline_tests.js?v=v5-state256-action17-charge1-reset1"></script>
 </body>
 </html>
