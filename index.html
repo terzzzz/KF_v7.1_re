@@ -8,7 +8,7 @@
   <title>Kamen Fight</title>
 
   <link rel="stylesheet"
-        href="css/style.css?v=v5-state256-action17-charge1-reset1">
+        href="css/style.css?v=v7-spar-1">
 
   <style>
     [hidden] {
@@ -905,18 +905,42 @@
   </script>
 
   <!-- Shared rules and search -->
-  <script src="js/common.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/combat_core.js?v=v5-state256-action17-charge1-reset1"
+  <script src="js/common.js?v=v7-spar-1"></script>
+  <script>
+    (function () {
+      "use strict";
+      if (!window.KF) {
+        try {
+          if (!sessionStorage.getItem("kf_boot_retried")) {
+            sessionStorage.setItem("kf_boot_retried", "1");
+            location.reload();
+            return;
+          }
+          sessionStorage.removeItem("kf_boot_retried");
+        } catch (_) {}
+
+        const st = document.getElementById("loading-status-text") || document.getElementById("loading-status");
+        if (st) st.textContent = "NETWORK ERROR — TAP TO RELOAD";
+        const sc = document.getElementById("loading-screen");
+        if (sc) sc.onclick = () => location.reload();
+      } else {
+        try {
+          sessionStorage.removeItem("kf_boot_retried");
+        } catch (_) {}
+      }
+    })();
+  </script>
+  <script src="js/combat_core.js?v=v7-spar-1"
           onload="KFBoot.tick('LOADING BATTLE ENGINE…', 'Setting up combat rules and core mechanics…')"></script>
-  <script src="js/rider_brains.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/foresee_engine.js?v=v5-state256-action17-charge1-reset1"
+  <script src="js/rider_brains.js?v=v7-spar-1"></script>
+  <script src="js/foresee_engine.js?v=v7-spar-1"
           onload="KFBoot.tick('LOADING RIDER ROSTER…', 'Preparing Showa Rider profiles and move lists…')"></script>
 
   <!-- Charging and strategy pipeline (silent boot) -->
-  <script src="js/charge_env.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/neural_core.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/soul_sim.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/soul_agent.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/charge_env.js?v=v7-spar-1"></script>
+  <script src="js/neural_core.js?v=v7-spar-1"></script>
+  <script src="js/soul_sim.js?v=v7-spar-1"></script>
+  <script src="js/soul_agent.js?v=v7-spar-1"></script>
 
   <!-- Activate Game Execution Mode & 81-Matchup Pool -->
   <script>
@@ -936,30 +960,30 @@
   </script>
 
   <!-- Dispatcher and live CPU service -->
-  <script src="js/ai.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/cpu_controller.js?v=v5-state256-action17-charge1-reset1"
+  <script src="js/ai.js?v=v7-spar-1"></script>
+  <script src="js/cpu_controller.js?v=v7-spar-1"
           onload="KFBoot.tick('CALIBRATING OPPONENTS…', 'Configuring CPU difficulty tiers…')"></script>
 
   <!-- Presentation, Preloader & Pre-Match Intro -->
-  <script src="js/audio.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/video_preloader.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/vs_loader.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/media.js?v=v5-state256-action17-charge1-reset1"
+  <script src="js/audio.js?v=v7-spar-1"></script>
+  <script src="js/video_preloader.js?v=v7-spar-1"></script>
+  <script src="js/vs_loader.js?v=v7-spar-1"></script>
+  <script src="js/media.js?v=v7-spar-1"
           onload="KFBoot.tick('LOADING AUDIO & MEDIA…', 'Preparing battle clips and sound effects…')"></script>
-  <script src="js/ui.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/combat_engine.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/match_manager.js?v=v5-state256-action17-charge1-reset1"
+  <script src="js/ui.js?v=v7-spar-1"></script>
+  <script src="js/combat_engine.js?v=v7-spar-1"></script>
+  <script src="js/match_manager.js?v=v7-spar-1"
           onload="KFBoot.tick('BUILDING BATTLE HUD…', 'Initializing controls and match playback…')"></script>
 
   <!-- Selection, Scoreboard, and Bootstrap -->
-  <script src="js/vs_select.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/scoreboard.js?v=v5-state256-action17-charge1-reset1"></script>
-  <script src="js/survivor_mode.js?v=v5-state256-action17-charge1-reset1"
+  <script src="js/vs_select.js?v=v7-spar-1"></script>
+  <script src="js/scoreboard.js?v=v7-spar-1"></script>
+  <script src="js/survivor_mode.js?v=v7-spar-1"
           onload="KFBoot.tick('LOADING GAME MODES…', 'Setting up VS Mode, Survivor Gauntlet & Top 100…')"></script>
-  <script src="js/game.js?v=v5-state256-action17-charge1-reset1"
+  <script src="js/game.js?v=v7-spar-1"
           onload="KFBoot.tick('FINALIZING ARENA…', 'Almost ready to spar…')"></script>
 
   <!-- Optional diagnostics (not run automatically) -->
-  <script src="js/soul_pipeline_tests.js?v=v5-state256-action17-charge1-reset1"></script>
+  <script src="js/soul_pipeline_tests.js?v=v7-spar-1"></script>
 </body>
 </html>
