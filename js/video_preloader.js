@@ -27,6 +27,7 @@
   const CONCURRENCY = 3;
   const FETCH_RETRIES = 2;
   const MAX_BLOB_BYTES = 1.8 * 1024 * 1024; // Stream un-trimmed files > 1.8 MB natively
+  const MIN_BLOB_BYTES = 1024;              // Reject empty or error-stub payloads
 
   const blobCache = new Map();
   const inFlight = new Map();
@@ -61,12 +62,24 @@
             if (res.status === 404) return null;
             throw new Error(`HTTP ${res.status}`);
           }
+
+          const contentType = String(res.headers.get("content-type") || "").toLowerCase();
+          if (contentType.includes("text/html")) {
+            res.body?.cancel?.();
+            return null;
+          }
+
           const len = Number(res.headers.get("content-length") || 0);
           if (len > MAX_BLOB_BYTES) {
             res.body?.cancel?.();
             return null;
           }
+
           const blob = await res.blob();
+          if (!blob || blob.size < MIN_BLOB_BYTES || blob.size > MAX_BLOB_BYTES) {
+            return null;
+          }
+
           const blobUrl = URL.createObjectURL(blob);
           blobCache.set(key, { blobUrl, rider });
           return blobUrl;
@@ -169,6 +182,16 @@
     return blobCache.get(key)?.blobUrl || src;
   }
 
+  function evict(src) {
+    const key = normalizePath(src);
+    const entry = blobCache.get(key);
+    if (!entry) return;
+    try {
+      URL.revokeObjectURL(entry.blobUrl);
+    } catch (_) {}
+    blobCache.delete(key);
+  }
+
   function clearAll() {
     pruneExcept([]);
   }
@@ -178,6 +201,7 @@
   g.KFVideoPreloader = {
     preloadMatchup,
     resolve,
+    evict,
     pruneExcept,
     clearAll,
     cachedCount: () => blobCache.size
