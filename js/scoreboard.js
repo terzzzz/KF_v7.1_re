@@ -54,8 +54,8 @@
     }
   };
 
-  const MAX_NAME_LEN = 8;
-  const NAME_REGEX = /^[A-Za-z0-9\-_=+<>!@#$%^&*()]{1,8}$/;
+  const MAX_NAME_LEN = 10;
+  const NAME_REGEX = /^[A-Za-z0-9\-_=+<>!@#$%^&*()]{1,10}$/;
   const STRIP_INVALID_REGEX = /[^A-Za-z0-9\-_=+<>!@#$%^&*()]/g;
 
   const I18N = {
@@ -63,8 +63,8 @@
       boardTitle: "SURVIVOR TOP 100",
       signTitleWin: "VICTORY! SIGN THE SCOREBOARD",
       signTitleRun: "SURVIVOR RECORD — SIGN YOUR NAME",
-      namePlaceholder: "NAME (MAX 8)",
-      rules: "Max 8 chars: A-Z, a-z, 0-9, -_=+<> !@#$%^&*()",
+      namePlaceholder: "NAME (MAX 10)",
+      rules: "Max 10 chars: A-Z, a-z, 0-9, -_=+<> !@#$%^&*()",
       submit: "SUBMIT SCORE",
       submitting: "SAVING...",
       skip: "SKIP",
@@ -72,7 +72,7 @@
       loading: "Loading rankings...",
       empty: "No records yet for this difficulty.",
       error: "Could not reach scoreboard server.",
-      invalidName: "Enter 1–8 valid characters.",
+      invalidName: "Enter 1–10 valid characters.",
       savedRank: (r) => `Recorded! Your rank: #${r}`,
       colRank: "#",
       colName: "PLAYER",
@@ -85,8 +85,8 @@
       boardTitle: "サバイバー TOP 100",
       signTitleWin: "全制覇！ランキングに名前を刻め",
       signTitleRun: "サバイバー記録 — 名前を入力",
-      namePlaceholder: "名前 (最大8文字)",
-      rules: "最大8文字: 英数字 -_=+<> !@#$%^&*()",
+      namePlaceholder: "名前 (最大10文字)",
+      rules: "最大10文字: 英数字 -_=+<> !@#$%^&*()",
       submit: "記録を送信",
       submitting: "送信中...",
       skip: "スキップ",
@@ -94,7 +94,7 @@
       loading: "ランキング読込中...",
       empty: "この難易度の記録はまだありません。",
       error: "スコアボードに接続できませんでした。",
-      invalidName: "1〜8文字の有効な文字を入力してください。",
+      invalidName: "1〜10文字の有効な文字を入力してください。",
       savedRank: (r) => `登録完了！あなたの順位: ${r}位`,
       colRank: "順位",
       colName: "プレイヤー",
@@ -107,8 +107,8 @@
       boardTitle: "生存模式 TOP 100",
       signTitleWin: "全制霸！留下你的大名",
       signTitleRun: "生存戰紀錄 — 簽下你的名字",
-      namePlaceholder: "玩家名稱 (最多8字)",
-      rules: "最多8字：英數字、-_=+<> 與 !@#$%^&*()",
+      namePlaceholder: "玩家名稱 (最多10字)",
+      rules: "最多10字：英數字、-_=+<> 與 !@#$%^&*()",
       submit: "登錄成績",
       submitting: "上傳中...",
       skip: "略過",
@@ -116,7 +116,7 @@
       loading: "正在載入排行榜...",
       empty: "此難度尚無任何紀錄。",
       error: "無法連線至排行榜伺服器。",
-      invalidName: "請輸入 1–8 個允許的字元。",
+      invalidName: "請輸入 1–10 個允許的字元。",
       savedRank: (r) => `登錄成功！你的排名：第 ${r} 名`,
       colRank: "名次",
       colName: "玩家",
@@ -180,10 +180,11 @@
         backdrop-filter: blur(6px);
         -webkit-backdrop-filter: blur(6px);
         display: flex; align-items: center; justify-content: center;
-        padding: 16px; font-family: var(--kf-font-ui, system-ui, sans-serif); color: #f4f4f6;
+        padding: 16px; box-sizing: border-box;
+        font-family: var(--kf-font-ui, system-ui, sans-serif); color: #f4f4f6;
       }
       .kf-sb-card {
-        width: 100%; max-width: 720px; max-height: 88vh;
+        width: 100%; max-width: 760px; max-height: 88vh;
         background: #141824; border: 2px solid #ffd166; border-radius: 12px;
         box-shadow: 0 14px 44px rgba(0, 0, 0, 0.78), 0 0 28px rgba(255, 209, 102, 0.25);
         display: flex; flex-direction: column; overflow: hidden;
@@ -213,13 +214,79 @@
       .kf-sb-tab.active {
         background: #ffd166; color: #160c00; border-color: #ffe58f;
       }
-      .kf-sb-body { padding: 14px 18px; overflow-y: auto; flex: 1; }
-      .kf-sb-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-      .kf-sb-table th, .kf-sb-table td {
-        padding: 8px 10px; text-align: left; border-bottom: 1px solid #252c40;
+      .kf-sb-body {
+        padding: 14px 18px; overflow-y: auto; overflow-x: auto; flex: 1;
+        box-sizing: border-box;
       }
-      .kf-sb-table th { color: #ffd166; position: sticky; top: 0; background: #141824; }
-      .kf-sb-table tr.highlight { background: rgba(255, 209, 102, 0.22); font-weight: 700; }
+      .kf-sb-table {
+        display: table !important;
+        width: 100% !important;
+        min-width: 520px;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      .kf-sb-table th,
+      .kf-sb-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #252c40;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        box-sizing: border-box;
+      }
+      .kf-sb-table th {
+        color: #ffd166;
+        position: sticky;
+        top: 0;
+        background: #1a2032;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        z-index: 1;
+      }
+      .kf-sb-table tbody tr:nth-child(even) {
+        background: rgba(255, 255, 255, 0.025);
+      }
+      .kf-sb-table tbody tr.highlight {
+        background: rgba(255, 209, 102, 0.22);
+        font-weight: 700;
+      }
+
+      /* Column widths & alignment (handles 10-char names & 8-digit scores cleanly) */
+      .kf-sb-col-rank {
+        width: 10%;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .kf-sb-col-name {
+        width: 28%;
+        text-align: left;
+      }
+      td.kf-sb-col-name {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 14px;
+        letter-spacing: 0.03em;
+      }
+      .kf-sb-col-rider {
+        width: 22%;
+        text-align: left;
+      }
+      .kf-sb-col-defeated {
+        width: 14%;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .kf-sb-col-score {
+        width: 26%;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      td.kf-sb-col-score {
+        font-family: var(--kf-font-display, 'Orbitron', ui-monospace, monospace);
+        color: #7df9ff;
+        font-weight: 700;
+      }
+
       .kf-sb-form { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
       .kf-sb-summary {
         display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
@@ -229,7 +296,10 @@
         .kf-sb-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       .kf-sb-summary span { font-size: 11px; color: #9aa7c2; }
-      .kf-sb-summary strong { display: block; font-size: 16px; color: #ffd166; margin-top: 2px; }
+      .kf-sb-summary strong {
+        display: block; font-size: 16px; color: #ffd166; margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+      }
       .kf-sb-input {
         width: 100%; box-sizing: border-box; padding: 12px; font-size: 20px;
         letter-spacing: 2px; text-align: center; font-family: monospace;
@@ -334,13 +404,22 @@
       return;
     }
 
+    const colClasses = [
+      "kf-sb-col-rank",
+      "kf-sb-col-name",
+      "kf-sb-col-rider",
+      "kf-sb-col-defeated",
+      "kf-sb-col-score"
+    ];
+
     const table = document.createElement("table");
     table.className = "kf-sb-table";
 
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
-    [t.colRank, t.colName, t.colRider, t.colDefeated, t.colScore].forEach(label => {
+    [t.colRank, t.colName, t.colRider, t.colDefeated, t.colScore].forEach((label, i) => {
       const th = document.createElement("th");
+      th.className = colClasses[i];
       th.textContent = label;
       headRow.appendChild(th);
     });
@@ -364,8 +443,9 @@
       ];
 
       // textContent keeps < and > safe from HTML injection
-      cells.forEach(val => {
+      cells.forEach((val, i) => {
         const td = document.createElement("td");
+        td.className = colClasses[i];
         td.textContent = val;
         tr.appendChild(td);
       });
