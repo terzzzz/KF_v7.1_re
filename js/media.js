@@ -1,19 +1,20 @@
 /*
- * js/media.js
- * Sequential battle-media controller with KFAudio & Glass Shatter FX triggers.
+- js/media.js
+- Sequential battle-media controller with KFAudio, Glass Shatter FX,
+  Preloader Blob hook & hardware decoder cleanup.
  *
- * Public compatibility:
- *   getTransformFlip()
- *   updateCharacterMedia()
- *   playCenterVideo()
- *   hideCenterScreen()
- *   unlockMobileVideos()
+- Public compatibility:
+-   getTransformFlip()
+-   updateCharacterMedia()
+-   playCenterVideo()
+-   hideCenterScreen()
+-   unlockMobileVideos()
  *
- * New:
- *   playReactionVideo()
- *   KFMedia.freezeSides()
- *   KFMedia.cancelAll()
- *   KFMedia.status()
+- New:
+-   playReactionVideo()
+-   KFMedia.freezeSides()
+-   KFMedia.cancelAll()
+-   KFMedia.status()
  */
 
 (function (g) {
@@ -24,7 +25,7 @@
   const VIDEO_IDS = ["p1-video", "p2-video", "center-video"];
 
   const CONFIG = g.KF_MEDIA_CONFIG = Object.assign({
-    LOAD_TIMEOUT_MS: 12000,
+    LOAD_TIMEOUT_MS: 7000,
     STALL_TIMEOUT_MS: 8000,
     IMAGE_TIMEOUT_MS: 4000,
     DEBUG: false
@@ -76,6 +77,16 @@
     video.oncanplay = null;
     video.oncanplaythrough = null;
     video.ontimeupdate = null;
+  }
+
+  function releaseVideoBuffer(video) {
+    if (!video) return;
+    clearVideoHandlers(video);
+    pause(video);
+    try {
+      video.removeAttribute("src");
+      video.load();
+    } catch (_) {}
   }
 
   function prepareVideo(video) {
@@ -744,7 +755,7 @@
 
           const limit = started
             ? task.stallMs
-            : positive(CONFIG.LOAD_TIMEOUT_MS, 12000);
+            : positive(CONFIG.LOAD_TIMEOUT_MS, 7000);
 
           if (now - lastProgress >= limit) {
             const error = new Error(
@@ -758,7 +769,9 @@
           }
         }, 200);
 
-        video.src = src;
+        // Preloader hook: use pre-buffered RAM Blob URL when available
+        const resolvedSrc = g.KFVideoPreloader?.resolve(src) || src;
+        video.src = resolvedSrc;
         video.load();
       } catch (error) {
         failed(error);
@@ -930,6 +943,19 @@
           }
 
           result = await attemptVideo(task, src);
+
+          // If a preloaded Blob or network clip stalled/errored, evict Blob and retry once directly
+          if (result.status === "error" && task.valid()) {
+            const wasBlob = /^blob:/i.test(g.KFVideoPreloader?.resolve(src) || "");
+            if (wasBlob) {
+              g.KFVideoPreloader?.evict?.(src);
+            }
+            releaseVideoBuffer(task.video);
+            await new Promise(r => setTimeout(r, 250));
+            if (task.valid()) {
+              result = await attemptVideo(task, src);
+            }
+          }
 
           if (result.status === "error") {
             if (preferredSources.get(task.cacheKey) === src) {
@@ -1211,6 +1237,9 @@
           valid
         });
       } finally {
+        // Release hardware decoder slot after every center action clip
+        releaseVideoBuffer(el("center-video"));
+
         if (centerOwner === owner) {
           centerOwner = null;
           centerVisible(false);
@@ -1236,14 +1265,8 @@
       const video = el(id);
       if (!video) continue;
 
-      clearVideoHandlers(video);
-      pause(video);
       video.classList.remove("p2-mirror-palette");
-
-      try {
-        video.removeAttribute("src");
-        video.load();
-      } catch (_) {}
+      releaseVideoBuffer(video);
     }
 
     centerOwner = null;
@@ -1263,13 +1286,8 @@
 
     const video = el("center-video");
     if (video) {
-      clearVideoHandlers(video);
-      pause(video);
       video.classList.remove("p2-mirror-palette");
-      try {
-        video.removeAttribute("src");
-        video.load();
-      } catch (_) {}
+      releaseVideoBuffer(video);
     }
 
     centerOwner = null;
